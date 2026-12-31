@@ -17,7 +17,9 @@ class InstalledApps(private val context: Context) {
         else app.loadLabel(context.packageManager).toString()
     }
 
-    private fun opener(link: Uri) = context.packageManager.resolveActivity(Intent(Intent.ACTION_VIEW, link), 0)?.activityInfo
+    /** Null when Android would show its own list of apps to choose from. */
+    private fun opener(link: Uri) =
+        context.packageManager.resolveActivity(Intent(Intent.ACTION_VIEW, link), 0)?.activityInfo?.takeIf { it.packageName != "android" }
 
     fun all(): List<InstalledApp> {
         val packages = context.packageManager

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show the name of the site instead of "Open" while a link opens
+
 ## 1.0.0 (2026-12-31)
 
 - Do tasks in your real apps from one typed or spoken request
