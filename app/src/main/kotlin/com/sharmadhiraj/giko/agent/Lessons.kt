@@ -49,7 +49,10 @@ class Lessons(private val file: File) {
             JSONObject().put("task", it.task).put("steps", JSONArray(it.steps)).put("failures", JSONArray(it.failures))
                 .put("uses", it.uses).put("lastUse", it.lastUse)
         }
-        runCatching { file.writeText(JSONArray(list).toString()) }
+        runCatching {
+            val whole = File(file.path + ".new").apply { writeText(JSONArray(list).toString()) }
+            whole.renameTo(file)
+        }
     }
 
     private fun parse(text: String): List<Lesson> = JSONArray(text).let { list ->

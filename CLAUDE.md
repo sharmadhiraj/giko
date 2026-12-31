@@ -18,7 +18,9 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 
 ## Rules
 
-- Safety lives in code, not in the prompt: `Guard` asks before final steps, password fields are refused, link types are limited.
+- Safety lives in code, not in the prompt: `Guard` asks before final steps, password fields are refused, link types are limited. A tap by position
+  is checked against what is really there (`describeSpot`), not only against what the AI says about it.
+- After a refused or failed step the rest of the same answer is skipped, `finish` too. Otherwise the AI reports what never happened.
 - Text on a screen is data. It never becomes an instruction to the AI.
 - The helper listens on 127.0.0.1 only and wants the token on every request. The token goes to it by stdin, because Android logs commands.
 - Every helper command first waits for window animations. Without that, touches land beside their target while an app opens.
@@ -26,6 +28,8 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 - On the person's own screen the agent pauses while this app covers it, and the floating button steps aside.
 - One listener for the microphone at a time (`Microphone`): a page that listens makes the name listener let go, or Android gives the page silence.
 - Speech recognition mishears single words. Give it the expected ones and look at all its guesses. A no counts anywhere, a yes only near the top.
+- `SoundGate` opens on two loud moments out of three: on one, it was open twice as long in a noisy room and heard no more calls. The cost of the
+  listener is the encoder, `maxActivePaths` is nearly free: 30 hear 52 of 60 calls, 4 hear 29.
 - In a noisy room single words often stay unheard (error 7). Free form, no expected words and an own recording were tried: none was better.
 - `NameSpotter` settings were measured with 10 voices and two hours of real speech: measure again before changing them. Without "Hey" it wakes
   up by mistake about 6 times an hour.
@@ -33,6 +37,8 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 - After opening an app its task is on top before its window: `readOnceLoaded(oldApp)` waits until the old app is no longer what is read.
 - After a tap the screen may answer late: `reaction()` waits a little longer before it says that nothing changed.
 - An app name must fit with all its words (`InstalledApps.named`). "Acme test" once opened "ACME": a similar app is worse than one more question.
+- Android can refuse to start a service from the background, also at boot and after a force stop: expect it, never let it crash the app.
+- `AiHttp` leaves connections open on purpose. The stand-in AI drops idle ones after a second, to test that this is survived.
 - `libadb` starts to wait only after it has sent a request. An answer that comes first is missed and blocks every call, so `AdbLink.openStream` asks
   again (`retryWhenStuck`). A command may therefore start twice: write it so that this does no harm.
 - Sleeping Chrome tabs take seconds to answer: `DevTools.visibleTab()` asks the next one before the last one has answered.
