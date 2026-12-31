@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,7 +40,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AiScreen(saved: AiSettings, savedFor: (Provider) -> AiSettings, onBack: (() -> Unit)?, onSave: (AiSettings) -> Unit) {
     val scope = rememberCoroutineScope()
-    val links = LocalUriHandler.current
+    val clipboard = LocalClipboard.current
     var settings by remember { mutableStateOf(saved) }
     var models by remember { mutableStateOf(emptyList<String>()) }
     var isLoading by remember { mutableStateOf(false) }
@@ -71,7 +74,7 @@ fun AiScreen(saved: AiSettings, savedFor: (Provider) -> AiSettings, onBack: (() 
         "Choose your AI", onBack = onBack,
         bottom = { MainButton(if (isLoading) "Checking the key" else "Next", enabled = canLoad && !isLoading, onClick = ::loadModels) },
     ) {
-        Text("Bring your own key. It stays encrypted on this phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("It does the thinking, with a key of your own. The key stays encrypted on this phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Provider.entries.forEach { provider ->
                 FilterChip(settings.provider == provider, { change(savedFor(provider)) }, label = { Text(provider.title) })
@@ -87,12 +90,33 @@ fun AiScreen(saved: AiSettings, savedFor: (Provider) -> AiSettings, onBack: (() 
         OutlinedTextField(
             settings.key, { change(settings.copy(key = it.trim())) }, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium,
             label = { Text(if (settings.provider == Provider.OTHER) "API key (if needed)" else "API key") },
+            trailingIcon = {
+                if (settings.key.isEmpty()) TextButton({
+                    scope.launch { clipboard.pastedText()?.let { change(settings.copy(key = it)) } }
+                }) { Text("Paste") }
+            },
             visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
-        if (settings.provider.keyPage.isNotEmpty()) TextButton({ links.openUri(settings.provider.keyPage) }) { Text("Get a key") }
         if (problem.isNotEmpty()) Text(problem, color = MaterialTheme.colorScheme.error)
+        KeyGuide(settings.provider)
     }
 }
+
+@Composable
+private fun KeyGuide(provider: Provider) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
+    val links = LocalUriHandler.current
+    Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
+        if (provider.keyPage.isNotEmpty()) {
+            Text("How to get a key", style = MaterialTheme.typography.titleMedium)
+            Text("1. Open the key page and sign in.\n2. Create a key and copy it.\n3. Come back and paste it above.")
+        }
+        Text(provider.cost, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        if (provider.keyPage.isNotEmpty()) SideButton("Open the key page") { links.openUri(provider.keyPage) }
+    }
+}
+
+private suspend fun Clipboard.pastedText(): String? =
+    getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim()?.ifEmpty { null }
 
 @Composable
 private fun ModelPicker(models: List<String>, current: String, onBack: () -> Unit, onPick: (String) -> Unit) {

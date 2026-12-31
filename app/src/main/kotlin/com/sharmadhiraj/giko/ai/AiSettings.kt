@@ -11,12 +11,26 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-enum class Provider(val title: String, val baseUrl: String, val keyPage: String) {
-    OPENAI("OpenAI", "https://api.openai.com/v1", "https://platform.openai.com/api-keys"),
-    CLAUDE("Claude", "https://api.anthropic.com/v1", "https://platform.claude.com/settings/keys"),
-    GEMINI("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "https://aistudio.google.com/apikey"),
-    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1", "https://openrouter.ai/keys"),
-    OTHER("Other", "", ""),
+/** [cost] is checked against the provider's own pages. No amounts of requests in it, because those change often. */
+enum class Provider(val title: String, val baseUrl: String, val keyPage: String, val cost: String) {
+    GEMINI(
+        "Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "https://aistudio.google.com/apikey",
+        "Free to start, no card needed. Free use has limits per minute and per day, and Google may use what is sent to improve its products. " +
+            "For private things, turn on billing there.",
+    ),
+    OPENROUTER(
+        "OpenRouter", "https://openrouter.ai/api/v1", "https://openrouter.ai/keys",
+        "One key for many AIs. Models ending in \":free\" cost nothing, up to a daily limit. The others are paid by use.",
+    ),
+    OPENAI(
+        "OpenAI", "https://api.openai.com/v1", "https://platform.openai.com/api-keys",
+        "Paid by use, with credit you buy first. A ChatGPT plan is separate, but some include API credit to claim.",
+    ),
+    CLAUDE(
+        "Claude", "https://api.anthropic.com/v1", "https://platform.claude.com/settings/keys",
+        "Paid by use, with credit you buy first. The Max, Ultra and Team plans include monthly API credit to claim.",
+    ),
+    OTHER("Other", "", "", "Free with a server of your own, such as Ollama on a computer at home. It often needs no key."),
 }
 
 data class AiSettings(val provider: Provider, val baseUrl: String = "", val key: String = "", val model: String = "") {
