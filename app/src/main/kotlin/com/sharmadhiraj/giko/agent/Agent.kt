@@ -108,6 +108,11 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
             Outcome(false, error.message.orEmpty())
         } catch (error: IOException) {
             Outcome(false, "The connection to the phone was lost. Start the task again.")
+        } catch (error: HelperRefused) {
+            Outcome(false, error.message.orEmpty())
+        } catch (error: Exception) {
+            Log.w("Giko", "Task failed", error)
+            Outcome(false, "Something went wrong: ${error.message ?: error.javaClass.simpleName}")
         }
         finishWith(outcome)
     }
@@ -118,7 +123,9 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         val task = current.value
         showActivity("Getting the phone ready")
         if (task.isSpoken) current.update { it.copy(news = "On it.") }
-        if (!phone.connect()) return Outcome(false, "The phone is not connected. Turn on Wi-Fi and try again.")
+        if (!phone.connect()) return Outcome(
+            false, if (phone.hasWifi) "Android did not let me connect. Open Wireless debugging once, allow it on this Wi-Fi, and try again." else "Connect to Wi-Fi once, then try again.",
+        )
         val size = helper { text("open", "bridge" to phone.browserPort, "onScreen" to task.isOnScreen) }.split("x").map(String::toInt)
         screenSize = Point(size[0], size[1])
         hasOpenedApp = false

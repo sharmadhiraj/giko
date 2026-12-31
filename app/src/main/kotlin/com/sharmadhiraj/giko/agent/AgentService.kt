@@ -70,7 +70,7 @@ class AgentService : Service() {
                 watcher.cancel()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 val isSeen = (application as App).isOpen.value
-                agent.state.value.outcome?.takeUnless { isSeen }?.let { if (agent.state.value.isOnScreen) openSheet() else showOutcome(it) }
+                agent.state.value.outcome?.takeUnless { isSeen }?.let { if (agent.state.value.isOnScreen || !notifications.areNotificationsEnabled()) openSheet() else showOutcome(it) }
                 stopSelf()
             }
         }
@@ -90,7 +90,8 @@ class AgentService : Service() {
         if (question != null) showQuestion(question)
     }
 
-    private val hasAttention get() = agent.state.value.let { it.isOnScreen || it.isSpoken }
+    /** Without notifications the sheet is the only way to reach the person. */
+    private val hasAttention get() = agent.state.value.let { it.isOnScreen || it.isSpoken } || !notifications.areNotificationsEnabled()
 
     /** Over the app the person is in. Not for a hand-over, where they need that app themselves. */
     private fun openSheet() {
@@ -133,7 +134,7 @@ class AgentService : Service() {
         )
     }
 
-    private val icon get() = Icon.createWithResource(this, R.drawable.ic_agent)
+    private val icon get() = Icon.createWithResource(this, R.drawable.ic_giko)
 
     private fun action(title: String, intent: PendingIntent) = Notification.Action.Builder(icon, title, intent).build()
 
