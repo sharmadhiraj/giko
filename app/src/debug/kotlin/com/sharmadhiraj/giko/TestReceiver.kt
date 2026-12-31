@@ -3,16 +3,21 @@ package com.sharmadhiraj.giko
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 import com.sharmadhiraj.giko.agent.AgentService
 import com.sharmadhiraj.giko.agent.TaskState
 import com.sharmadhiraj.giko.ai.AiSettings
 import com.sharmadhiraj.giko.ai.Provider
+import com.sharmadhiraj.giko.ui.AskActivity
+import com.sharmadhiraj.giko.voice.NameSpotter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** Lets tools/agent_test.py run tasks without touching the screen, and follow them in the log. */
 class TestReceiver : BroadcastReceiver() {
@@ -30,8 +35,22 @@ class TestReceiver : BroadcastReceiver() {
             "stop" -> AgentService.stop(context)
             "clear" -> app.closeTask()
             "forget" -> app.lessons.forget()
+            "call" -> context.startActivity(AskActivity.intent(context, isCalled = true))
+            "hear" -> scope.launch(Dispatchers.Default) { hear(context) }
             "show" -> scope.launch { app.agent.showApp() }
         }
+    }
+
+    /** Plays the sounds in files/calls to the name spotter, instead of the microphone. */
+    private fun hear(context: Context) = NameSpotter(context).use { spotter ->
+        context.filesDir.resolve("calls").listFiles().orEmpty().sorted().forEach { file ->
+            val bytes = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+            val sound = FloatArray(bytes.remaining()) { bytes.get(it) / 32768f } + FloatArray(NameSpotter.SAMPLE_RATE)
+            val start = SystemClock.elapsedRealtime()
+            val isHeard = sound.toList().chunked(1_600).map { spotter.hears(it.toFloatArray()) }.any { it }
+            Log.i("GikoTest", "HEARD ${file.name} $isHeard ${sound.size / 16} ms of sound in ${SystemClock.elapsedRealtime() - start} ms")
+        }
+        Log.i("GikoTest", "HEARD all")
     }
 
     private fun saveAi(app: App, intent: Intent) {
