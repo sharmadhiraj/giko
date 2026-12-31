@@ -220,15 +220,17 @@ def main():
     formats = [f for f in ("openai", "claude") if f in sys.argv] or ["openai", "claude"]
     chosen = [n for n in sys.argv[1:] if n in TESTS] or list(TESTS)
     signal.signal(signal.SIGALRM, lambda *_: sys.exit("took too long"))
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))
     ai = fake_ai.FakeAi(AI_PORT)
     device_test.serve_test_page()
     helper.adb("reverse", f"tcp:{AI_PORT}", f"tcp:{AI_PORT}")
     agent_test.shell(f"am start -n {helper.APP}/.MainActivity")
     time.sleep(3)
     in_app = f"run-as {helper.APP}"
-    agent_test.shell(f"{in_app} cp files/lessons.json files/lessons.saved; {in_app} rm -f files/lessons.json")
+    # A copy that is still there comes from a run that was cut off: that one holds the real settings.
+    agent_test.shell(f"{in_app} ls files/lessons.saved || {in_app} cp files/lessons.json files/lessons.saved; {in_app} rm -f files/lessons.json")
     agent_test.send(do="forget")
-    agent_test.shell(f"{in_app} cp {SETTINGS} files/ai.saved")
+    agent_test.shell(f"{in_app} ls files/ai.saved || {in_app} cp {SETTINGS} files/ai.saved")
     try:
         signal.alarm(TIME_LIMIT)
         for name in formats:
