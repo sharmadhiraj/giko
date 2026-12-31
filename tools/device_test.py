@@ -31,7 +31,7 @@ def ask(cmd, **fields):
 def element(screen, pattern):
     for line in screen.splitlines():
         if found := re.match(r"\[(\d+)\] " + pattern, line):
-            return int(found.group(1))
+            return int(found[1])
     raise SystemExit(f"FAIL  no element like {pattern} in:\n{screen}")
 
 
@@ -87,7 +87,7 @@ def test_native_app():
     check("settings: read", "App: com.android.settings" in screen, screen)
     screen = ask("tap", id=element(screen, '.*"Search'))
     screen = read_until("field", screen)
-    screen = ask("type", id=element(screen, "field"), text="भाषा")
+    screen = ask("type", id=element(screen, "(search )?field"), text="भाषा")
     check("settings: hindi typed", "भाषा" in screen, screen)
     screen = ask("press", key="back")
     check("settings: back", "भाषा" not in screen or "App:" in screen, screen)

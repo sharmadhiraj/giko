@@ -15,19 +15,21 @@ class WebReader(private val devTools: DevTools) {
     private var world = 0
     private var lastError = ""
 
-    class Snapshot(val page: String, val ready: Boolean, val quietMillis: Long, val hasMore: Boolean, val elements: List<JSONObject>)
+    class Snapshot(val page: String, val ready: Boolean, val quietMillis: Long, val loadedAt: Long, val hasMore: Boolean, val elements: List<JSONObject>)
 
     fun close() {
         tab?.close()
         tab = null
     }
 
-    fun readWhenStill(): Snapshot? {
+    /** Right after a link was opened, the old page is still there for a moment. [newerThan] is when that was. */
+    fun readWhenStill(newerThan: Long): Snapshot? {
         val start = SystemClock.uptimeMillis()
         while (true) {
             val snapshot = runCatching { read() }.onFailure(::reportOnce).getOrNull()
             val waited = SystemClock.uptimeMillis() - start
-            if (snapshot != null && snapshot.ready) {
+            val isNew = snapshot != null && snapshot.loadedAt >= newerThan || waited >= NEW_PAGE_MILLIS
+            if (snapshot != null && snapshot.ready && isNew) {
                 val isStill = snapshot.quietMillis >= STILL_MILLIS
                 val longEnough = if (snapshot.elements.isEmpty()) EMPTY_WAIT_MILLIS else BUSY_WAIT_MILLIS
                 if (isStill && snapshot.elements.isNotEmpty() || waited >= longEnough) return snapshot
@@ -74,7 +76,7 @@ class WebReader(private val devTools: DevTools) {
         }
         val found = result.getJSONArray("found")
         return Snapshot(
-            result.getString("page"), result.getBoolean("ready"), result.getLong("quiet"), result.getBoolean("more"),
+            result.getString("page"), result.getBoolean("ready"), result.getLong("quiet"), result.getLong("loaded"), result.getBoolean("more"),
             (0 until found.length()).map(found::getJSONObject),
         )
     }
@@ -133,6 +135,9 @@ class WebReader(private val devTools: DevTools) {
         /** Some pages never stop changing. */
         private const val BUSY_WAIT_MILLIS = 1_200L
         private const val EMPTY_WAIT_MILLIS = 1_500L
+
+        /** Some links only move within the open page. */
+        private const val NEW_PAGE_MILLIS = 3_000L
         private const val MAX_WAIT_MILLIS = 6_000L
         private const val SPOT = "element.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const box = element.getBoundingClientRect();" +
             "return { x: box.x + box.width / 2 - visualViewport.offsetLeft, y: box.y + box.height / 2 - visualViewport.offsetTop };"

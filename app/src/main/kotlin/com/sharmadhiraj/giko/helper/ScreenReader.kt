@@ -3,6 +3,7 @@ package com.sharmadhiraj.giko.helper
 import android.annotation.SuppressLint
 import android.app.UiAutomation
 import android.graphics.Rect
+import android.os.Build
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
@@ -42,6 +43,7 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
     private val isPersonsScreen = displayId == Display.DEFAULT_DISPLAY
     private var hasMoreBelow = false
     private var pageIsUnreadable = false
+    private var linkOpenedAt = 0L
 
     @Volatile
     private var lastChange = 0L
@@ -84,8 +86,31 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
 
     fun find(id: Int, label: String): Element = element(pickElement(elements.mapValues { it.value.label }, id, label))
 
+    /** Looks like a search field, but only opens the page that has one. */
+    fun opensSearch(element: Element) = (element.target as? ViewTarget)?.node?.let { !it.isEditable && it.isClickable } == true && SEARCH_LABEL.containsMatchIn(element.label)
+
     fun element(id: Int): Element =
         requireNotNull(elements[id]) { "Element $id is not on the screen any more. Use the ids from the latest screen." }
+
+    /** Android keeps a copy of what it read, and misses changes in some apps, mostly those made with Compose. */
+    private fun forgetOldScreen() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) automation.clearCache() else runCatching {
+            val connection = UiAutomation::class.java.getMethod("getConnectionId").invoke(automation)
+            val client = Class.forName("android.view.accessibility.AccessibilityInteractionClient")
+            client.getMethod("clearCache", Int::class.java).invoke(client.getMethod("getInstance").invoke(null), connection)
+        }
+    }
+
+    fun expectAnyPage() {
+        linkOpenedAt = 0L
+    }
+
+    fun expectNewPage() {
+        linkOpenedAt = System.currentTimeMillis()
+    }
+
+    fun focusedField(): AccessibilityNodeInfo? = automation.windowsOnAllDisplays.get(displayId).orEmpty()
+        .firstNotNullOfOrNull { it.root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }?.takeIf { it.isEditable }
 
     /** The whole text of the open web page, also what is below the screen. */
     fun pageText(find: String): String {
@@ -103,7 +128,14 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
         }
     }
 
-    fun read(): String {
+    var lastText = ""
+        private set
+    val hasElements get() = elements.isNotEmpty()
+
+    fun read(): String = readScreen().also { lastText = it }
+
+    private fun readScreen(): String {
+        forgetOldScreen()
         val windows = automation.windowsOnAllDisplays.get(displayId).orEmpty()
             .filter { if (isPersonsScreen) it.type == AccessibilityWindowInfo.TYPE_APPLICATION else it.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             .sortedByDescending { it.layer }
@@ -124,12 +156,14 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
         return "App: $app\n$lines$more$unreadable"
     }
 
-    private fun collect(node: AccessibilityNodeInfo, found: LinkedHashMap<Int, Element>) {
+    /** [frameLabel] names a field that has no name itself, from the labelled frame around it. */
+    private fun collect(node: AccessibilityNodeInfo, found: LinkedHashMap<Int, Element>, frameLabel: String = "") {
         if (!node.isVisibleToUser) return
         if (node.isWebPage() && collectWebPage(node, found)) return
-        val usable = node.isUsable()
-        val label = if (usable) node.fullLabel() else node.ownLabel()
-        val worthShowing = label.isNotEmpty() || node.isProgress() || usable && !node.isPlainHolder()
+        val isFrame = node.isFieldFrame()
+        val usable = !isFrame && node.isUsable()
+        val label = (if (usable) node.fullLabel() else node.ownLabel()).ifEmpty { if (node.isEditable) frameLabel else "" }
+        val worthShowing = !isFrame && (label.isNotEmpty() || node.isProgress() || usable && !node.isPlainHolder())
         if (worthShowing && node.hasSize()) {
             val id = knownIds.getOrPut(node) { knownIds.size + 1 }
             found[id] = Element(id, "[$id] ${node.describe(label)}", label, ViewTarget(node))
@@ -137,14 +171,15 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
         for (index in 0 until node.childCount) {
             val child = node.getChild(index) ?: continue
             val alreadyInLabel = usable && !node.isScrollable && !child.hasUsablePart()
-            if (!alreadyInLabel) collect(child, found)
+            if (!alreadyInLabel) collect(child, found, if (isFrame) label else frameLabel)
         }
     }
 
     private fun collectWebPage(node: AccessibilityNodeInfo, found: LinkedHashMap<Int, Element>): Boolean {
         val browser = node.packageName?.toString().orEmpty()
         val reader = webReaders.getOrPut(browser) { bridge?.let { WebReader.forApp(browser, it) } }
-        val snapshot = reader?.readWhenStill()
+        val snapshot = reader?.readWhenStill(linkOpenedAt)
+        linkOpenedAt = 0L
         if (snapshot == null) {
             pageIsUnreadable = true
             return false
@@ -194,7 +229,7 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
     private fun AccessibilityNodeInfo.role(): String {
         val type = className?.toString()?.substringAfterLast('.').orEmpty()
         return when {
-            isEditable -> "field"
+            isEditable -> if (SEARCH_ID.containsMatchIn(viewIdResourceName?.substringAfter('/').orEmpty())) "search field" else "field"
             isProgress() -> "loading"
             type.contains("Switch") || type.contains("Toggle") -> "switch"
             type.contains("CheckBox") -> "checkbox"
@@ -237,6 +272,12 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
     private fun AccessibilityNodeInfo.hasUsablePart(): Boolean =
         isUsable() || (0 until childCount).any { getChild(it)?.hasUsablePart() == true }
 
+    /** Flutter apps often wrap a field in a labelled one that takes no text itself. */
+    private fun AccessibilityNodeInfo.isFieldFrame() = isEditable && !isPassword && hasFieldInside()
+
+    private fun AccessibilityNodeInfo.hasFieldInside(): Boolean =
+        (0 until childCount).any { index -> getChild(index)?.let { it.isEditable || it.hasFieldInside() } == true }
+
     private fun AccessibilityNodeInfo.isPlainHolder() =
         !isEditable && !isCheckable && !isScrollable && (0 until childCount).any { getChild(it)?.hasUsablePart() == true }
 
@@ -258,6 +299,8 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
         displayId == this@ScreenReader.displayId && !(isPersonsScreen && (packageName == OWN_PACKAGE || packageName == "com.android.systemui"))
 
     private companion object {
+        val SEARCH_LABEL = Regex("^(search|find|खोज|buscar|pesquisar|rechercher|suche|cerca|ara\\b|поиск|搜索|検索|검색)", RegexOption.IGNORE_CASE)
+        val SEARCH_ID = Regex("search|query|find|url|address_bar", RegexOption.IGNORE_CASE)
         const val MAX_LINES = 140
         const val MAX_LABEL = 160
         const val MAX_LABEL_PARTS = 6

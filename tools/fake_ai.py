@@ -43,7 +43,7 @@ class Talk:
             for line in result.splitlines():
                 if found := re.match(r"\[(\d+)\] " + pattern, line):
                     return int(found.group(1))
-        raise Failure(400, {"error": {"message": f"script: nothing like {pattern} in {self.last()[:300]}"}})
+        raise Failure(400, {"error": {"message": f"script: nothing like {pattern} in {' / '.join(self.last().splitlines())[:400]}"}})
 
 
 class FakeAi:

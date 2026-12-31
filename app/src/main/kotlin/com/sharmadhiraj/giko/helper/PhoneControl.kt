@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
+import android.content.pm.PackageManager
+import android.os.Process
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -44,6 +46,7 @@ class PhoneControl {
 
     @Synchronized
     fun launch(component: String): String = withSession {
+        reader.expectAnyPage()
         val name = requireNotNull(ComponentName.unflattenFromString(component)) { "Bad app name $component" }
         start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(name), name.packageName)
     }
@@ -52,6 +55,7 @@ class PhoneControl {
     fun openLink(uri: String): String = withSession {
         val link = Uri.parse(uri)
         require(link.scheme?.lowercase() in SAFE_SCHEMES) { "Links of type ${link.scheme} are not allowed" }
+        reader.expectNewPage()
         start(Intent(Intent.ACTION_VIEW, link))
     }
 
@@ -75,7 +79,7 @@ class PhoneControl {
             is WebTarget -> target.reader.tap(target.page, target.id, long)
             is ViewTarget -> tapMiddle(target.fresh(), if (long) LONG_PRESS_MILLIS else TAP_MILLIS)
         }
-        if (quick) "" else stillScreen()
+        if (quick) "" else reaction()
     }
 
     /** For screens that only make sense as a picture. The position is in thousandths of the screen. */
@@ -83,13 +87,14 @@ class PhoneControl {
     fun tapAt(x: Int, y: Int): String = withSession {
         require(x in 0..1000 && y in 0..1000) { "Positions go from 0 to 1000" }
         tapSpot(screen.width * x / 1000f, screen.height * y / 1000f)
-        stillScreen()
+        reaction()
     }
 
     @Synchronized
     fun type(id: Int, text: String): String = withSession {
-        val target = reader.element(id).target
-        require(!target.isPassword) { "This is a password field. Only the person may fill it." }
+        val element = reader.element(id)
+        val target = if (reader.opensSearch(element)) openSearch(element) else element.target
+        require(!target.isPassword) { PASSWORD }
         val safeText = text.trimEnd('\n', '\r')
         when (target) {
             is WebTarget -> target.reader.type(target.page, target.id, safeText)
@@ -120,7 +125,7 @@ class PhoneControl {
             "enter" -> touch.key(KeyEvent.KEYCODE_ENTER)
             else -> throw IllegalArgumentException("Key must be back or enter")
         }
-        stillScreen()
+        reaction()
     }
 
     fun picture(height: Int): ByteArray {
@@ -144,6 +149,9 @@ class PhoneControl {
         ProcessBuilder("appops", "set", packageName, "SYSTEM_ALERT_WINDOW", "allow").start().waitFor()
     }
 
+    /** Some brands let a shell in, but not touch anything until one more switch is on. */
+    fun mayTouch() = ShellProcess.context.checkPermission("android.permission.INJECT_EVENTS", Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED
+
     private fun <T> withSession(work: Session.() -> T): T {
         lastUse = SystemClock.uptimeMillis()
         val current = checkNotNull(session) { NO_SCREEN }
@@ -164,6 +172,17 @@ class PhoneControl {
         }
         reader.waitUntilStill()
         return reader.readOnceLoaded().also { noteTask() }
+    }
+
+    /** Some apps react late. The AI only hears that nothing changed after giving them a little longer. */
+    private fun Session.reaction(): String {
+        val before = reader.lastText
+        val start = SystemClock.uptimeMillis()
+        while (true) {
+            val now = stillScreen()
+            if (!reader.hasElements) return reader.readOnceLoaded().also { noteTask() }
+            if (now != before || SystemClock.uptimeMillis() - start > REACTION_MILLIS) return now
+        }
     }
 
     private fun Session.stillScreen(): String {
@@ -194,15 +213,47 @@ class PhoneControl {
         reader.waitUntilStill()
     }
 
+    private fun Session.openSearch(element: Element): Target {
+        tapMiddle((element.target as ViewTarget).fresh())
+        reader.waitUntilStill()
+        reader.read()
+        return ViewTarget(checkNotNull(reader.focusedField()) { "This opened a page without a ready field. Look for the field on the new screen." })
+    }
+
+    /** A search box may only open a page with the real field, which then has the focus. */
     private fun Session.typeInView(field: AccessibilityNodeInfo, text: String) {
         require(field.isEditable) { "Text cannot be typed here. Pick a field." }
         if (!field.isFocused) {
             tapMiddle(field)
             reader.waitUntilStill()
         }
-        val takesOneCharacter = field.maxTextLength == 1
-        if (takesOneCharacter || !setText(field, text)) check(touch.keys(text.replace('\n', ' '))) { "This field did not take the text" }
+        val target = if (field.refresh() && field.isFocused) field else reader.focusedField() ?: field
+        require(!target.isPassword) { PASSWORD }
+        val before = target.value()
+        val takesOneCharacter = target.maxTextLength == 1
+        if (!takesOneCharacter && setText(target, text) && target.hasChanged(before, text)) return
+        if (!takesOneCharacter) target.selectAll()
+        check(touch.keys(text.replace('\n', ' '))) { "This field did not take the text" }
     }
+
+    /** Apps take the text a moment later, and some ignore it: those get it as key presses. */
+    private fun AccessibilityNodeInfo.hasChanged(before: String, wanted: String): Boolean {
+        repeat(TEXT_CHECKS) {
+            if (!refresh() || value() != before || before == wanted) return true
+            SystemClock.sleep(TEXT_CHECK_MILLIS)
+        }
+        return false
+    }
+
+    private fun AccessibilityNodeInfo.value() = if (isShowingHintText) "" else text?.toString().orEmpty()
+
+    private fun AccessibilityNodeInfo.selectAll() = performAction(
+        AccessibilityNodeInfo.ACTION_SET_SELECTION,
+        Bundle().apply {
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 0)
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, value().length)
+        },
+    )
 
     private fun ViewTarget.fresh(): AccessibilityNodeInfo {
         check(node.refresh() && node.isVisibleToUser) { "This element is gone. Read the screen again." }
@@ -227,10 +278,14 @@ class PhoneControl {
 
     private companion object {
         const val NO_SCREEN = "No task is open"
+        const val PASSWORD = "This is a password field. Only the person may fill it."
+        const val TEXT_CHECKS = 8
+        const val TEXT_CHECK_MILLIS = 60L
         const val TAP_MILLIS = 60L
         const val LONG_PRESS_MILLIS = 700L
         const val APP_START_MILLIS = 5_000L
         const val APP_CHANGE_MILLIS = 1_500L
+        const val REACTION_MILLIS = 1_500L
         const val FORGOTTEN_CHECK_MILLIS = 30_000L
         const val FORGOTTEN_MILLIS = 20 * 60_000L
         val SAFE_SCHEMES = setOf("http", "https", "geo", "tel", "mailto", "sms", "smsto", "market", "whatsapp")

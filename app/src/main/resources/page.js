@@ -82,6 +82,6 @@
   };
   if (document.body) visit(document.body, false);
   const bottom = document.scrollingElement;
-  return { page: state.page, ready: document.readyState !== 'loading', quiet: performance.now() - state.changed, found,
+  return { page: state.page, ready: document.readyState !== 'loading', quiet: performance.now() - state.changed, loaded: Math.round(performance.timeOrigin), found,
     more: !!bottom && bottom.scrollTop + innerHeight < bottom.scrollHeight - 40 };
 })()
