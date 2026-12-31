@@ -5,9 +5,16 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val defaultAiKey: String = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
-}.getProperty("ai.key", "").trim()
+fun properties(path: String) = Properties().apply { rootProject.file(path).takeIf { it.exists() }?.inputStream()?.use(::load) }
+
+val defaultAiKey: String = properties("local.properties").getProperty("ai.key", "").trim()
+
+/** The release tag is v followed by this. */
+val appVersion = "1.0.0"
+val versionParts = appVersion.split(".").map(String::toInt)
+
+/** Not in the repo. Without it, release builds stay unsigned. */
+val signingKey = properties("keystore/keystore.properties")
 
 android {
     namespace = "com.sharmadhiraj.giko"
@@ -19,9 +26,17 @@ android {
         applicationId = "com.sharmadhiraj.giko"
         minSdk = 33
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]
+        versionName = appVersion
         ndk { abiFilters += "arm64-v8a" }
+    }
+    signingConfigs {
+        if (!signingKey.isEmpty) create("release") {
+            storeFile = rootProject.file(signingKey.getProperty("storeFile"))
+            storePassword = signingKey.getProperty("storePassword")
+            keyAlias = signingKey.getProperty("keyAlias")
+            keyPassword = signingKey.getProperty("storePassword")
+        }
     }
     buildTypes {
         debug {
@@ -29,6 +44,7 @@ android {
         }
         release {
             buildConfigField("String", "AI_KEY", "\"\"")
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

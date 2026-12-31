@@ -65,6 +65,8 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
         automation.setOnAccessibilityEventListener { event -> if (event.isOnThisDisplay()) lastChange = SystemClock.uptimeMillis() }
     }
 
+    /** The helper is not an app process, so Android does not limit this call there. */
+    @SuppressLint("SoonBlockedPrivateApi")
     fun disconnect() {
         runCatching {
             UiAutomation::class.java.getDeclaredMethod("disconnect").apply { isAccessible = true }.invoke(automation)
