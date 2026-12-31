@@ -41,8 +41,12 @@ data class AiSettings(val provider: Provider, val baseUrl: String = "", val key:
 
     /** A key must never travel unencrypted, except to a computer at home. */
     val isSafeUrl: Boolean
-        get() = url.startsWith("https://") || Regex("http://(localhost|127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)[^/@]*(/.*)?").matches(url)
+        get() = url.startsWith("https://") || HOME_ADDRESS.matches(url)
 }
+
+private val HOME_ADDRESS = Regex(
+    "http://(localhost|[\\w-]+\\.local|127(\\.\\d+){3}|10(\\.\\d+){3}|192\\.168(\\.\\d+){2}|172\\.(1[6-9]|2\\d|3[01])(\\.\\d+){2})(:\\d+)?(/.*)?",
+)
 
 /** Keeps the settings on the phone, with the key encrypted by the phone's own key store. */
 class AiSettingsStore(context: Context) {

@@ -53,6 +53,7 @@ open class AiHttp(private val settings: AiSettings, private val retryWaitMillis:
     private fun once(path: String, body: JSONObject?): JSONObject {
         val connection = URL(settings.url + path).openConnection() as HttpURLConnection
         active = connection
+        if (isCancelled) throw AiException("Stopped.")
         try {
             connection.connectTimeout = CONNECT_MILLIS
             connection.readTimeout = READ_MILLIS
@@ -64,11 +65,11 @@ open class AiHttp(private val settings: AiSettings, private val retryWaitMillis:
             }
             val status = connection.responseCode
             val text = (if (status < 400) connection.inputStream else connection.errorStream)?.use { it.readBytes().decodeToString() }.orEmpty()
-            if (status !in 200..299) throw failure(status, text)
+            if (status !in 200..299) throw failure(status, text, connection.getHeaderField("Retry-After")?.toDoubleOrNull())
             return runCatching { JSONObject(text) }.getOrNull() ?: throw AiException("$name sent an answer that is not JSON. Check the address.", 400)
         } finally {
+            // Not disconnected, so the next request needs no new secure connection.
             active = null
-            connection.disconnect()
         }
     }
 
@@ -83,7 +84,7 @@ open class AiHttp(private val settings: AiSettings, private val retryWaitMillis:
     }
 
     /** Google wraps its errors in a list, the others do not. */
-    private fun failure(status: Int, text: String): AiException {
+    private fun failure(status: Int, text: String, retryAfterSeconds: Double?): AiException {
         val json = runCatching { JSONObject(text) }.getOrElse { runCatching { JSONArray(text).getJSONObject(0) }.getOrNull() }
         val detail = json?.optJSONObject("error")?.optString("message").orEmpty().lineSequence().firstOrNull().orEmpty().take(200)
         val isUsedUp = DAILY_LIMIT.containsMatchIn(text)
@@ -96,7 +97,7 @@ open class AiHttp(private val settings: AiSettings, private val retryWaitMillis:
             status >= 500 -> "$name is overloaded right now. Try again later, or choose another model."
             else -> "$name answered with error $status. $detail"
         }
-        val waitMillis = RETRY_AFTER.find(text)?.let { (it.groupValues[1].toDouble() * 1_000).toLong() } ?: 0
+        val waitMillis = ((RETRY_AFTER.find(text)?.groupValues?.get(1)?.toDouble() ?: retryAfterSeconds ?: 0.0) * 1_000).toLong()
         return AiException(reason.trim(), status, canRetry = status >= 500 || status == 429 && !isUsedUp, retryAfterMillis = waitMillis)
     }
 
@@ -105,7 +106,7 @@ open class AiHttp(private val settings: AiSettings, private val retryWaitMillis:
         const val CONNECT_MILLIS = 15_000
         const val READ_MILLIS = 60_000
         const val MAX_WAIT_MILLIS = 40_000L
-        val DAILY_LIMIT = Regex("PerDay|insufficient_quota|\"limit: 0")
+        val DAILY_LIMIT = Regex("PerDay|insufficient_quota|\\blimit: 0\\b")
         val RETRY_AFTER = Regex("\"retryDelay\":\\s*\"([\\d.]+)s\"")
     }
 }

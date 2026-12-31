@@ -52,6 +52,10 @@ class FakeAi:
         fake = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
+            # Keeps connections open for a moment and then drops them, as real servers do.
+            protocol_version = "HTTP/1.1"
+            timeout = 1
+
             def log_message(self, *_):
                 pass
 

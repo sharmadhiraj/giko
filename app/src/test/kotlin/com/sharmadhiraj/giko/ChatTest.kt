@@ -102,11 +102,22 @@ class ChatTest {
     }
 
     @Test
+    fun `an empty answer leaves no empty message behind`() {
+        val nothing = """{"choices":[{"message":{"role":"assistant","content":null},"finish_reason":"stop"}]}"""
+        val (chat, http) = chat(Provider.OTHER, { nothing }, { openAiCall("a", "look", "{}") })
+        chat.addRequest("Do it")
+        assertEquals("", chat.send().text)
+        chat.addRequest("Go on")
+        chat.send()
+        assertFalse("assistant" in http.sent[1].getJSONArray("messages").toString())
+    }
+
+    @Test
     fun `plain http is only allowed at home`() {
         fun isSafe(url: String) = AiSettings(Provider.OTHER, baseUrl = url).isSafeUrl
-        for (url in listOf("https://api.example.com/v1", "http://192.168.1.10:11434/v1", "http://localhost:8099", "http://10.0.0.2/v1", "http://172.20.0.1")) {
+        for (url in listOf("https://api.example.com/v1", "http://192.168.1.10:11434/v1", "http://localhost:8099", "http://10.0.0.2/v1", "http://172.20.0.1", "http://my-mac.local:11434/v1")) {
             assertTrue(url, isSafe(url))
         }
-        for (url in listOf("http://api.example.com/v1", "http://10.evil.com@evil.com/", "http://172.40.0.1/v1", "ftp://192.168.1.10")) assertFalse(url, isSafe(url))
+        for (url in listOf("http://api.example.com/v1", "http://10.evil.com@evil.com/", "http://10.evil.com/v1", "http://localhost.evil.com", "http://172.40.0.1/v1", "ftp://192.168.1.10")) assertFalse(url, isSafe(url))
     }
 }
