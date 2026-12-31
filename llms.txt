@@ -47,10 +47,11 @@ Download [giko.apk](https://github.com/sharmadhiraj/giko/releases/latest/downloa
 
 ## Example tasks
 
-Done on a Galaxy A06 with a small Gemini Flash-Lite model, each timed once:
+Done on a Galaxy A06 with a small Gemini Flash-Lite model, timed one to four times each:
 
 - "How long is the drive from Kathmandu to Pokhara?": 14 seconds.
-- "Turn on dark mode, then split a bill of 4960 between 4 people": 16 seconds, two apps.
+- "I'm cooking carbonara tonight. Order what I need from FreshBasket": 13 to 26 seconds. It chose the ingredients, filled the basket and asked before ordering (a demo shop).
+- "Maya just landed. Check the drive from Patan to Kathmandu airport and tell her in Chats how long I will take": 23 to 34 seconds, from Google Maps to a demo chat.
 - "Make the text on my phone one step bigger": 25 seconds.
 
 ## Links

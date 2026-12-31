@@ -18,10 +18,11 @@ Costs were checked on the providers' own pages on 31 December 2026.
 - Small, cheap models are quick but make more mistakes. Check the result when it matters.
 - Giko was tested most with the small Gemini Flash-Lite model.
 
-Tasks it did with that model on a Galaxy A06, each timed once:
+Tasks it did with that model on a Galaxy A06, timed one to four times each:
 
 | Say | Done in |
 |---|---|
 | "How long is the drive from Kathmandu to Pokhara?" | 14 s |
-| "Turn on dark mode, then split a bill of 4960 between 4 people" | 16 s |
+| "I'm cooking carbonara tonight. Order what I need from FreshBasket" (a demo shop) | 13 to 26 s |
+| "Maya just landed. Check the drive from Patan to Kathmandu airport and tell her in Chats how long I will take" (a demo chat) | 23 to 34 s |
 | "Make the text on my phone one step bigger" | 25 s |

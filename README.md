@@ -9,9 +9,10 @@ Android 13 or newer. [How to install](docs/install.md) · [giko.sharmadhiraj.com
 
 ## Demo
 
-One typed task, two apps: Giko turns on dark mode, then splits a bill in the calculator. (Waiting times are shortened.)
+"I'm cooking carbonara tonight. Order what I need." Giko picks the ingredients, fills the basket and asks before it buys. (The shop is a
+demo app, and waiting times are shortened.)
 
-<img src="screenshots/demo.gif" width="300" alt="Giko turns on dark mode in the Android settings, then uses the calculator and shows the answer">
+<img src="screenshots/demo.gif" width="300" alt="Giko adds the ingredients for carbonara to the basket of a grocery app, asks before it places the order, and shows the result">
 
 ## What it does
 
