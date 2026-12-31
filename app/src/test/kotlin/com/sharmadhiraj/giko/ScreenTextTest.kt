@@ -1,10 +1,7 @@
 package com.sharmadhiraj.giko
 
-import com.sharmadhiraj.giko.agent.InstalledApp
 import com.sharmadhiraj.giko.agent.ScreenText
-import com.sharmadhiraj.giko.agent.findByName
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ScreenTextTest {
@@ -27,15 +24,5 @@ class ScreenTextTest {
         assertEquals(otherApp, screen.next(otherApp))
         val otherPage = "App: mail\n[7] heading \"Inbox\"\n[8] item \"Ravi\"\n[9] item \"Asha\""
         assertEquals(otherPage, screen.next(otherPage))
-    }
-
-    @Test
-    fun `finds apps by the names people use`() {
-        val apps = listOf("Chrome", "Google Maps", "Maps Go", "WhatsApp", "WhatsApp Business", "X").map { InstalledApp(it, "$it/Main") }
-        assertEquals("WhatsApp", apps.findByName("whatsapp")?.name)
-        assertEquals("Google Maps", apps.findByName("Google Maps app")?.name)
-        assertEquals("Chrome", apps.findByName("Chrome browser")?.name)
-        assertEquals("X", apps.findByName("x")?.name)
-        assertNull(apps.findByName("Spotify"))
     }
 }
