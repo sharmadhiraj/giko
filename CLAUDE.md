@@ -33,6 +33,9 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 - After opening an app its task is on top before its window: `readOnceLoaded(oldApp)` waits until the old app is no longer what is read.
 - After a tap the screen may answer late: `reaction()` waits a little longer before it says that nothing changed.
 - An app name must fit with all its words (`InstalledApps.named`). "Acme test" once opened "ACME": a similar app is worse than one more question.
+- `libadb` starts to wait only after it has sent a request. An answer that comes first is missed and blocks every call, so `AdbLink.openStream` asks
+  again (`retryWhenStuck`). A command may therefore start twice: write it so that this does no harm.
+- Sleeping Chrome tabs take seconds to answer: `DevTools.visibleTab()` asks the next one before the last one has answered.
 - Flutter apps wrap a field in a labelled frame that is a field too. The frame is left out and gives its label to the real field.
 - Enter is only pressed by itself in search fields. Elsewhere the AI is told that it was not pressed, and a real send needs the person's yes.
 - Only one `UiAutomation` exists on a phone: `uiautomator dump` fails while a task is open.

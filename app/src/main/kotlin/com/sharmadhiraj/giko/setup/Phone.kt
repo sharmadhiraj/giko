@@ -122,7 +122,7 @@ class Phone(private val context: Context) {
         }
         val apk = context.applicationInfo.sourceDir
         val output = adb.run(
-            "kill \$(pidof $HELPER_NAME) 2>/dev/null; read -r TOKEN; export TOKEN; CLASSPATH=$apk nohup setsid app_process /system/bin " +
+            "kill \$(pidof $HELPER_NAME) 2>/dev/null; read -r TOKEN || exit; export TOKEN; CLASSPATH=$apk nohup setsid app_process /system/bin " +
                 "--nice-name=$HELPER_NAME ${BuildConfig.APPLICATION_ID}.helper.HelperMain $port $build </dev/null >$HELPER_LOG 2>&1 & " +
                 WAIT_UNTIL_DETACHED,
             input = "$token\n",

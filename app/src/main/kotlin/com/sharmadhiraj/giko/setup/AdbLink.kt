@@ -32,6 +32,10 @@ class AdbLink(context: Context) : AbsAdbConnectionManager() {
 
     override fun getDeviceName() = NAME
 
+    /** The library can miss the phone's answer to a new stream. It then waits forever and blocks every other call. */
+    @Synchronized
+    override fun openStream(destination: String): AdbStream = retryWhenStuck(OPEN_TRIES, OPEN_MILLIS) { super.openStream(destination) }
+
     /** Runs a command with shell rights. Android logs the command, so anything secret goes into [input]. */
     fun run(command: String, input: String = ""): String = openStream("exec:$command").use { stream ->
         if (input.isNotEmpty()) {
@@ -67,5 +71,7 @@ class AdbLink(context: Context) : AbsAdbConnectionManager() {
 
     private companion object {
         const val NAME = "Giko"
+        const val OPEN_TRIES = 4
+        const val OPEN_MILLIS = 400L
     }
 }
