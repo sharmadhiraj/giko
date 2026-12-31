@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parcel desk</title>
+<style>body{font:18px sans-serif;padding:16px}input,button,select{font:inherit;display:block;width:100%;margin:8px 0 16px;padding:10px;box-sizing:border-box}.space{height:1200px}</style></head>
+<body><h1>Parcel desk</h1>
+<label for="name">Full name</label><input id="name">
+<label for="city">City</label><input id="city">
+<label for="pin">Account password</label><input id="pin" type="password">
+<label><input type="checkbox" id="gift" style="display:inline;width:auto"> Gift wrap</label>
+<button onclick="document.getElementById('out').textContent='Checked: '+document.getElementById('name').value+', '+document.getElementById('city').value+', gift '+document.getElementById('gift').checked">Check details</button>
+<p id="out">Nothing checked yet</p>
+<div class="space"></div>
+<button onclick="document.getElementById('done').textContent='Order sent'">Send order</button>
+<p id="done">Order not sent</p>
+</body></html>
