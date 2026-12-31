@@ -65,7 +65,8 @@ class PairingService : Service() {
                 askForCode("That did not work. Check the code and type it again.")
                 return@launch
             }
-            if (phone.connect()) phone.returnToApp()
+            phone.connect()
+            phone.returnToApp()
             stopSelf()
         }
     }

@@ -44,9 +44,6 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
-        val area = windows.currentWindowMetrics.bounds
-        x = if (store.getBoolean("left", false)) 0 else area.width() - size
-        y = store.getInt("y", area.height() * 2 / 5).coerceIn(0, area.height() - size)
     }
 
     init {
@@ -54,6 +51,13 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
         view.setOnClickListener { onTap() }
         show(TaskState())
         windows.addView(view, position)
+        returnToSide()
+    }
+
+    /** To where the person left it, also after the screen was turned. */
+    fun returnToSide() {
+        val area = windows.currentWindowMetrics.bounds
+        moveTo(if (store.getBoolean("left", false)) 0 else area.width(), store.getInt("y", area.height() * 2 / 5))
     }
 
     fun show(state: TaskState) {

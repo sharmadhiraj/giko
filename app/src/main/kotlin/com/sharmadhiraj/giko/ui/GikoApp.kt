@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sharmadhiraj.giko.App
 import com.sharmadhiraj.giko.agent.AgentService
@@ -31,7 +32,10 @@ fun GikoApp(app: App) {
     var ai by remember { mutableStateOf(app.aiSettings.load()) }
     var place by rememberSaveable { mutableStateOf(Place.HOME) }
 
-    LaunchedEffect(Unit) { if (!task.isRunning) app.phone.connect() }
+    LifecycleResumeEffect(Unit) {
+        if (!task.isRunning) scope.launch { app.phone.connect() }
+        onPauseOrDispose { }
+    }
     LaunchedEffect(phone) { if (phone == PhoneState.READY) ReadyService.startIfWanted(context) }
     AppTheme {
         Surface(Modifier.fillMaxSize()) {
