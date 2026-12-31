@@ -10,6 +10,8 @@ import android.speech.SpeechRecognizer
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +31,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -85,11 +89,26 @@ fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () ->
             })
         }
         Text(
-            "Version ${BuildConfig.VERSION_NAME}. Your tasks and the screens it works on go only to the AI you chose.",
+            "Your tasks and the screens it works on go only to the AI you chose.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
         )
+        About()
     }
 }
+
+@Composable
+private fun About() {
+    val links = LocalUriHandler.current
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Open the website") { links.openUri(WEBSITE) }.padding(12.dp),
+        Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally,
+    ) {
+        Text("Giko ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelLarge)
+        Text("Made by Dhiraj Sharma", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private const val WEBSITE = "https://sharmadhiraj.com/"
 
 @Composable
 private fun SwitchRow(title: String, detail: String, isOn: Boolean, isEnabled: Boolean = true, onChange: (Boolean) -> Unit) = SettingRow(
