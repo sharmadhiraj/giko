@@ -131,7 +131,9 @@ fun QuestionForm(question: Question, voice: Voice, isSpoken: Boolean, calls: Int
         }
         QuestionKind.HAND_OVER -> MainButton("I am finished") { onAnswer(Agent.YES) }
         QuestionKind.TEXT -> if (question.options.isNotEmpty() && !isTyping) Options(question.options, onAnswer) { isTyping = true } else {
-            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, label = { Text("Your answer") })
+            OutlinedTextField(
+                text, { text = it }, Modifier.fillMaxWidth().opensKeyboard(isTyping), shape = MaterialTheme.shapes.medium, label = { Text("Your answer") },
+            )
             MainButton("Answer", enabled = text.isNotBlank()) { onAnswer(text) }
         }
     }

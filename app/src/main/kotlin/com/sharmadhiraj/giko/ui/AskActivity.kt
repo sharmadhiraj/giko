@@ -42,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -123,10 +124,10 @@ private fun Sheet(app: App, calls: Int, onClose: () -> Unit) {
         if (isAnsweredElsewhere) close()
     }
     Box(
-        Modifier.fillMaxSize().clickable(outside, indication = null, onClick = close).safeDrawingPadding().imePadding().padding(12.dp),
+        Modifier.fillMaxSize().ignoreKeys().clickable(outside, indication = null, onClick = close).safeDrawingPadding().imePadding().padding(12.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        ElevatedCard(Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().clickable(outside, indication = null) {}) {
+        ElevatedCard(Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().ignoreKeys().clickable(outside, indication = null) {}) {
             Column(
                 Modifier.padding(20.dp).heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
@@ -148,6 +149,7 @@ private fun Sheet(app: App, calls: Int, onClose: () -> Unit) {
 private fun AskForTask(app: App, calls: Int, onClose: () -> Unit, onStart: (String, Boolean) -> Unit) {
     var text by remember { mutableStateOf("") }
     var isTyping by remember { mutableStateOf(false) }
+    var opensKeyboard by remember { mutableStateOf(false) }
     val ear = rememberEar { guesses, problem ->
         val words = guesses.firstOrNull()
         when {
@@ -173,7 +175,7 @@ private fun AskForTask(app: App, calls: Int, onClose: () -> Unit, onStart: (Stri
         Text("What should I do?", style = MaterialTheme.typography.titleLarge)
         ear.problem?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
         OutlinedTextField(
-            text, { text = it }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, label = { Text("Your task") },
+            text, { text = it }, Modifier.fillMaxWidth().opensKeyboard(opensKeyboard), shape = MaterialTheme.shapes.medium, label = { Text("Your task") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions { if (text.isNotBlank()) onStart(text.trim(), false) },
         )
@@ -186,6 +188,7 @@ private fun AskForTask(app: App, calls: Int, onClose: () -> Unit, onStart: (Stri
         TextButton({
             text = ear.words
             ear.close()
+            opensKeyboard = true
             isTyping = true
         }) { Text("Type instead") }
     }
@@ -234,5 +237,8 @@ private fun CurrentTask(app: App, state: TaskState, calls: Int, onClose: () -> U
         }
     }
 }
+
+/** Otherwise a space typed on a real keyboard counts as a tap here. */
+private fun Modifier.ignoreKeys() = focusProperties { canFocus = false }
 
 private val ORB_SIZE = 104.dp
