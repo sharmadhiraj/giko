@@ -118,18 +118,19 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
         return pickLines(page.reader.wholeText(), find)
     }
 
-    /** After opening something: waits until there is a screen worth reading. */
-    fun readOnceLoaded(): String {
+    /** After opening something: waits until there is a screen worth reading. The [oldApp] may still be visible for a moment. */
+    fun readOnceLoaded(oldApp: String? = null): String {
         val start = SystemClock.uptimeMillis()
         while (true) {
             val screen = read()
-            if (elements.isNotEmpty() || SystemClock.uptimeMillis() - start > LOAD_MILLIS) return screen
+            if (elements.isNotEmpty() && shownApp != oldApp || SystemClock.uptimeMillis() - start > LOAD_MILLIS) return screen
             SystemClock.sleep(200)
         }
     }
 
     var lastText = ""
         private set
+    private var shownApp = ""
     val hasElements get() = elements.isNotEmpty()
 
     fun read(): String = readScreen().also { lastText = it }
@@ -149,6 +150,7 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
             collect(root, found)
         }
         elements = found
+        shownApp = app
         if (app.isEmpty()) return "The screen is empty or still loading."
         val lines = found.values.take(MAX_LINES).joinToString("\n") { it.line }.ifEmpty { "(nothing to read here)" }
         val more = if (found.size > MAX_LINES) "\n(${found.size - MAX_LINES} more not shown, scroll to see them)" else if (hasMoreBelow) "\n(the page continues below)" else ""

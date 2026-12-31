@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.util.DisplayMetrics
 import android.view.Display
 import android.view.KeyEvent
 import kotlin.math.min
@@ -39,7 +40,7 @@ class HiddenScreen : Screen() {
         val scale = min(1f, MAX_WIDTH / min(mode.physicalWidth, mode.physicalHeight).toFloat())
         width = (min(mode.physicalWidth, mode.physicalHeight) * scale).toInt() and 1.inv()
         height = (maxOf(mode.physicalWidth, mode.physicalHeight) * scale).toInt() and 1.inv()
-        val density = (ShellProcess.context.resources.displayMetrics.densityDpi * scale).toInt()
+        val density = (currentDensity() * scale).toInt()
         reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
         reader.setOnImageAvailableListener(::keepFrame, Handler(frames.looper))
         display = displays.createVirtualDisplay("Giko", width, height, density, reader.surface, flags())
@@ -49,6 +50,10 @@ class HiddenScreen : Screen() {
                 .invoke(windowManager, id, IME_HIDDEN)
         }
     }
+
+    /** The resources of this process keep the display size from its start, also after the person changed it in the settings. */
+    @Suppress("DEPRECATION")
+    private fun currentDensity() = DisplayMetrics().also(mainDisplay()::getRealMetrics).densityDpi
 
     /** The hidden screen falls asleep with the phone. Where Android allows it, only the hidden one wakes up. */
     override fun prepare(touch: Touch) {

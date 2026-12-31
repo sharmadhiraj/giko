@@ -176,7 +176,8 @@ class PhoneControl {
             SystemClock.sleep(100)
         }
         reader.waitUntilStill()
-        return reader.readOnceLoaded().also { noteTask() }
+        val oldApp = before?.packageName?.takeIf { it != screen.topTask()?.packageName }
+        return reader.readOnceLoaded(oldApp).also { noteTask() }
     }
 
     /** Some apps react late. The AI only hears that nothing changed after giving them a little longer. */
