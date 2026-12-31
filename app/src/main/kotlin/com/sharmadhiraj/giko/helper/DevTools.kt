@@ -1,8 +1,6 @@
 package com.sharmadhiraj.giko.helper
 
 import android.util.Base64
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.Closeable
 import java.io.DataInputStream
@@ -10,6 +8,12 @@ import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.SecureRandom
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.concurrent.thread
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * A browser's own debugging channel. Android lets only the adb service reach it, so the app passes it on through a local port
@@ -24,6 +28,27 @@ class DevTools(private val bridgePort: Int, private val token: String, private v
         (0 until pages.length()).map(pages::getJSONObject).filter { it.optString("type") == "page" }
     }
 
+    /** Sleeping tabs do not answer for a long time, so the next one is asked before the last one has answered. */
+    fun visibleTab(): DevToolsTab? {
+        val visible = CompletableFuture<DevToolsTab>()
+        val paths = pages().map { it.optString("webSocketDebuggerUrl").substringAfter("localhost", "") }.filter { it.isNotEmpty() }
+        for (path in paths.take(MAX_TABS)) {
+            thread(isDaemon = true) {
+                val tab = runCatching { DevToolsTab(this, path) }.getOrNull() ?: return@thread
+                val isWanted = runCatching { tab.isVisible() }.getOrDefault(false) && visible.complete(tab)
+                if (!isWanted) tab.close()
+            }
+            visible.within(HEAD_START_MILLIS)?.let { return it }
+        }
+        return visible.within(ANSWER_MILLIS) ?: if (visible.cancel(false)) null else visible.get()
+    }
+
+    private fun <T> CompletableFuture<T>.within(millis: Long): T? = try {
+        get(millis, TimeUnit.MILLISECONDS)
+    } catch (_: TimeoutException) {
+        null
+    }
+
     fun connect(timeoutMillis: Int) = Socket().apply {
         connect(InetSocketAddress("127.0.0.1", bridgePort), timeoutMillis)
         soTimeout = timeoutMillis
@@ -32,6 +57,9 @@ class DevTools(private val bridgePort: Int, private val token: String, private v
 
     companion object {
         private const val LIST_TIMEOUT_MILLIS = 1_500
+        private const val HEAD_START_MILLIS = 150L
+        private const val ANSWER_MILLIS = 2_000L
+        private const val MAX_TABS = 12
 
         fun readHeaders(input: DataInputStream): List<String> {
             val lines = mutableListOf<String>()
@@ -56,6 +84,7 @@ class DevToolsTab(devTools: DevTools, path: String) : Closeable {
     private val input = DataInputStream(BufferedInputStream(socket.getInputStream()))
     private val random = SecureRandom()
     private var lastId = 0
+    private var world = 0
 
     init {
         val key = Base64.encodeToString(ByteArray(16).also(random::nextBytes), Base64.NO_WRAP)
@@ -76,6 +105,26 @@ class DevToolsTab(devTools: DevTools, path: String) : Closeable {
             message.optJSONObject("error")?.let { throw IOException(it.optString("message")) }
             return message.getJSONObject("result")
         }
+    }
+
+    /** Runs in a world of its own, where the page cannot see or change it. */
+    fun evaluate(script: String): JSONObject {
+        if (world == 0) world = createWorld()
+        val params = JSONObject().put("expression", script).put("returnByValue", true)
+        val reply = runCatching { call("Runtime.evaluate", params.put("contextId", world)) }.getOrElse {
+            world = createWorld()
+            call("Runtime.evaluate", params.put("contextId", world))
+        }
+        reply.optJSONObject("exceptionDetails")?.let { error("Page script failed: ${it.optJSONObject("exception")?.optString("description")}") }
+        return reply.getJSONObject("result").getJSONObject("value")
+    }
+
+    fun isVisible() = evaluate("({ visible: document.visibilityState === 'visible' })").getBoolean("visible")
+
+    private fun createWorld(): Int {
+        val frame = call("Page.getFrameTree").getJSONObject("frameTree").getJSONObject("frame").getString("id")
+        return call("Page.createIsolatedWorld", JSONObject().put("frameId", frame).put("worldName", "giko"))
+            .getInt("executionContextId")
     }
 
     override fun close() = socket.close()

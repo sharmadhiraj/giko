@@ -12,7 +12,6 @@ class Bridge(val port: Int, val token: String)
  */
 class WebReader(private val devTools: DevTools) {
     private var tab: DevToolsTab? = null
-    private var world = 0
     private var lastError = ""
 
     class Snapshot(val page: String, val ready: Boolean, val quietMillis: Long, val loadedAt: Long, val hasMore: Boolean, val elements: List<JSONObject>)
@@ -91,45 +90,18 @@ class WebReader(private val devTools: DevTools) {
     }
 
     private fun connectToVisibleTab() {
-        if (tab != null && runCatching { isVisible() }.getOrDefault(false)) return
+        if (runCatching { tab?.isVisible() }.getOrNull() == true) return
         close()
-        for (page in devTools.pages().take(MAX_TABS)) {
-            val path = page.optString("webSocketDebuggerUrl").substringAfter("localhost", "").ifEmpty { continue }
-            val opened = runCatching {
-                tab = DevToolsTab(devTools, path)
-                world = 0
-                isVisible()
-            }.getOrDefault(false)
-            if (opened) return
-            close()
-        }
-        error("No page is open")
+        tab = checkNotNull(devTools.visibleTab()) { "No page is open" }
     }
 
-    private fun isVisible() = evaluate("({ visible: document.visibilityState === 'visible' })").getBoolean("visible")
-
-    private fun evaluate(script: String): JSONObject {
-        if (world == 0) world = createWorld()
-        val params = JSONObject().put("expression", script).put("returnByValue", true)
-        val reply = runCatching { call("Runtime.evaluate", params.put("contextId", world)) }.getOrElse {
-            world = createWorld()
-            call("Runtime.evaluate", params.put("contextId", world))
-        }
-        reply.optJSONObject("exceptionDetails")?.let { error("Page script failed: ${it.optJSONObject("exception")?.optString("description")}") }
-        return reply.getJSONObject("result").getJSONObject("value")
-    }
-
-    private fun createWorld(): Int {
-        val frame = call("Page.getFrameTree").getJSONObject("frameTree").getJSONObject("frame").getString("id")
-        return call("Page.createIsolatedWorld", JSONObject().put("frameId", frame).put("worldName", "giko"))
-            .getInt("executionContextId")
-    }
+    private fun evaluate(script: String) = checkNotNull(tab) { PAGE_CLOSED }.evaluate(script)
 
     private fun call(method: String, params: JSONObject = JSONObject()) =
-        checkNotNull(tab) { "The page is closed" }.call(method, params)
+        checkNotNull(tab) { PAGE_CLOSED }.call(method, params)
 
     companion object {
-        private const val MAX_TABS = 12
+        private const val PAGE_CLOSED = "The page is closed"
         private const val STILL_MILLIS = 300L
 
         /** Some pages never stop changing. */
