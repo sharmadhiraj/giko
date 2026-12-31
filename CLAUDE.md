@@ -64,8 +64,6 @@ Steps in `docs/development.md`. `keystore/` (key and password) is ignored by git
 - `tools/loop_test.py [openai|claude] [names]`: the whole agent against a scripted AI (`fake_ai.py`), costs nothing. Run the names in groups, one run
   may take 90 seconds. It puts the saved AI settings back at the end.
 - `adb shell am broadcast -n com.sharmadhiraj.giko/.TestReceiver --es do hear`: plays the raw 16 kHz sounds in `files/calls` to the name spotter.
-- `tools/demo.py dinner|ride demo.mp4`: records the README demo with the AI saved in the app. Install its two made-up apps, a grocery shop
-  and a chat, with `tools/demo/build.sh` first.
 - `tools/agent_test.py "<task>" [--screen] [--spoken] [--calls]`: one task with the real AI.
 
 ## Open
