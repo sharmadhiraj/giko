@@ -41,6 +41,10 @@ class WebReader(private val devTools: DevTools) {
     fun wholeText(): String =
         evaluate("({ text: (document.querySelector('main, article, [role=main]') || document.body).innerText })").getString("text")
 
+    /** The element at a spot of the visible part, given as shares of its width and height. 0 when there is none. */
+    fun idAt(page: String, acrossShare: Double, downShare: Double): Int =
+        evaluate("({ id: globalThis.agent?.page === '$page' ? agent.idAt($acrossShare, $downShare) : 0 })").getInt("id")
+
     fun tap(page: String, id: Int, long: Boolean) {
         val spot = onElement(page, id, SPOT)
         val params = JSONObject().put("x", spot.getDouble("x")).put("y", spot.getDouble("y"))

@@ -2,16 +2,17 @@ package com.sharmadhiraj.giko.helper
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Point
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
-import android.content.pm.PackageManager
 import android.os.Process
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import org.json.JSONObject
 import kotlin.concurrent.thread
+import org.json.JSONObject
 
 /** Everything the helper can do to the phone. Commands run one at a time. */
 class PhoneControl {
@@ -87,11 +88,20 @@ class PhoneControl {
         if (quick) "" else reaction()
     }
 
+    /** What a tap at this spot would hit, as far as it can be read. */
+    @Synchronized
+    fun describeSpot(x: Int, y: Int): String = withSession {
+        val spot = spotAt(x, y)
+        reader.read()
+        val element = reader.elementAt(spot.x, spot.y)
+        JSONObject().put("label", element?.label.orEmpty()).put("line", element?.line.orEmpty()).toString()
+    }
+
     /** For screens that only make sense as a picture. The position is in thousandths of the screen. */
     @Synchronized
     fun tapAt(x: Int, y: Int): String = withSession {
-        require(x in 0..1000 && y in 0..1000) { "Positions go from 0 to 1000" }
-        tapSpot(screen.width * x / 1000f, screen.height * y / 1000f)
+        val spot = spotAt(x, y)
+        tapSpot(spot.x.toFloat(), spot.y.toFloat())
         reaction()
     }
 
@@ -214,6 +224,11 @@ class PhoneControl {
         touch.tap(x, y)
     }
 
+    private fun Session.spotAt(x: Int, y: Int): Point {
+        require(x in 0..1000 && y in 0..1000) { "Positions go from 0 to 1000" }
+        return Point(screen.width * x / 1000, screen.height * y / 1000)
+    }
+
     private fun Session.hideKeyboard() {
         touch.key(KeyEvent.KEYCODE_BACK)
         reader.waitUntilStill()
@@ -270,8 +285,6 @@ class PhoneControl {
         val value = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
         return field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, value)
     }
-
-    private fun AccessibilityNodeInfo.bounds() = Rect().also(::getBoundsInScreen)
 
     /** The app may crash or be closed in the middle of a task: do not leave a hidden screen running. */
     private fun closeWhenForgotten(opened: Session) = thread(isDaemon = true) {

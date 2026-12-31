@@ -1,9 +1,24 @@
 (() => {
   const state = globalThis.agent ??= start();
+  state.elements.clear();
   function start() {
     const fresh = { page: Math.random().toString(36).slice(2), next: 1, ids: new WeakMap(), elements: new Map(), changed: performance.now() };
     new MutationObserver(() => { fresh.changed = performance.now(); })
       .observe(document, { subtree: true, childList: true, characterData: true });
+    fresh.idAt = (across, down) => {
+      const x = visualViewport.offsetLeft + across * visualViewport.width, y = visualViewport.offsetTop + down * visualViewport.height;
+      let hit = document.elementFromPoint(x, y);
+      while (hit?.shadowRoot) {
+        const inner = hit.shadowRoot.elementFromPoint(x, y);
+        if (!inner || inner === hit) break;
+        hit = inner;
+      }
+      for (; hit; hit = hit.parentElement || hit.getRootNode().host) {
+        const id = fresh.ids.get(hit);
+        if (id && fresh.elements.has(id)) return id;
+      }
+      return 0;
+    };
     return fresh;
   }
   const clean = text => (text || '').replace(/\s+/g, ' ').trim().slice(0, 160);

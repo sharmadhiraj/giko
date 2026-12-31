@@ -17,6 +17,8 @@ import org.json.JSONObject
 /** The helper runs from the same package as the app. */
 val OWN_PACKAGE: String = BuildConfig.APPLICATION_ID
 
+fun AccessibilityNodeInfo.bounds() = Rect().also(::getBoundsInScreen)
+
 class Element(val id: Int, val line: String, val label: String, val target: Target)
 
 /** What a touch lands on: a view of an app, or an element of a web page. */
@@ -42,6 +44,7 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
     /** There, notifications and this app's own button are none of the AI's business. */
     private val isPersonsScreen = displayId == Display.DEFAULT_DISPLAY
     private var hasMoreBelow = false
+    private var webPageArea: Rect? = null
     private var pageIsUnreadable = false
     private var linkOpenedAt = 0L
 
@@ -91,6 +94,16 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
 
     fun element(id: Int): Element =
         requireNotNull(elements[id]) { "Element $id is not on the screen any more. Use the ids from the latest screen." }
+
+    /** The smallest thing at this spot of the display. */
+    fun elementAt(x: Int, y: Int): Element? {
+        val view = elements.values.mapNotNull { element -> (element.target as? ViewTarget)?.let { element to it.node.bounds() } }
+            .filter { (_, area) -> area.contains(x, y) }.minByOrNull { (_, area) -> area.width() * area.height() }?.first
+        val page = webPageArea?.takeIf { it.contains(x, y) } ?: return view
+        val onPage = elements.values.firstNotNullOfOrNull { it.target as? WebTarget } ?: return view
+        val id = onPage.reader.idAt(onPage.page, (x - page.left) / page.width().toDouble(), (y - page.top) / page.height().toDouble())
+        return elements.values.find { (it.target as? WebTarget)?.id == id } ?: view
+    }
 
     /** Android keeps a copy of what it read, and misses changes in some apps, mostly those made with Compose. */
     private fun forgetOldScreen() {
@@ -143,6 +156,7 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
         val found = LinkedHashMap<Int, Element>()
         var app = ""
         hasMoreBelow = false
+        webPageArea = null
         pageIsUnreadable = false
         for (window in windows) {
             val root = window.root?.takeUnless { it.packageName == OWN_PACKAGE } ?: continue
@@ -195,6 +209,7 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
             )
         }
         hasMoreBelow = snapshot.hasMore
+        webPageArea = node.bounds()
         return true
     }
 
@@ -294,7 +309,7 @@ class ScreenReader(private val displayId: Int, private val bridge: Bridge?) {
 
     private fun AccessibilityNodeInfo.isProgress() = className?.endsWith("ProgressBar") == true
 
-    private fun AccessibilityNodeInfo.hasSize() = Rect().also(::getBoundsInScreen).let { it.width() > 1 && it.height() > 1 }
+    private fun AccessibilityNodeInfo.hasSize() = bounds().let { it.width() > 1 && it.height() > 1 }
 
     /** The clock and this app's own button change all the time and say nothing about the app in use. */
     private fun AccessibilityEvent.isOnThisDisplay() =

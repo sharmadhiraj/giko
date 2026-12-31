@@ -2,6 +2,7 @@
 """Checks the helper on a connected phone: Chrome, a normal app, hand-over, and work with the phone's screen off."""
 import functools
 import http.server
+import json
 import pathlib
 import re
 import subprocess
@@ -13,6 +14,7 @@ import helper
 
 PAGE_PORT = 8098
 failures = []
+screen_size = []
 
 
 def check(name, passed, detail=""):
@@ -85,6 +87,9 @@ def test_chrome():
 def test_native_app():
     screen = read_until("list", ask("launch", component="com.android.settings/.Settings"))
     check("settings: read", "App: com.android.settings" in screen, screen)
+    icon = json.loads(ask("element", id=element(screen, '.*"Search'), label=""))
+    spot = json.loads(ask("spot", x=icon["x"] * 1000 // screen_size[0], y=icon["y"] * 1000 // screen_size[1]))
+    check("settings: knows what is at a spot", spot["label"] == icon["label"], (icon, spot))
     screen = ask("tap", id=element(screen, '.*"Search'))
     screen = read_until("field", screen)
     screen = ask("type", id=element(screen, "(search )?field"), text="भाषा")
@@ -123,7 +128,7 @@ tests = {"chrome": test_chrome, "native": test_native_app, "handover": test_hand
 if __name__ == "__main__":
     print(helper.start())
     serve_test_page()
-    print(ask("open", bridge=helper.bridge_browser()))
+    screen_size[:] = map(int, ask("open", bridge=helper.bridge_browser()).split("x"))
     try:
         for name in sys.argv[1:] or tests:
             tests[name]()

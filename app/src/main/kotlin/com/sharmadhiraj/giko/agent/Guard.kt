@@ -16,11 +16,12 @@ object Guard {
     private val pagesNotActions = Regex("(order|call|post|share|report|book)s? (history|status|details|list|settings)", RegexOption.IGNORE_CASE)
     private val searchPattern = Regex("search|find|filter|url|address bar|web address|destination|starting point|where to|location|खोज", RegexOption.IGNORE_CASE)
 
-    /** Long texts are content, such as a message in a list, and not the name of a button. */
+    /** Long texts are content, such as a message in a list, unless they are on a button. */
     fun needsYes(line: String, label: String, isFinal: Boolean): Boolean {
         if (isFinal) return true
         if (roleOf(line) in setOf("field", "search field", "tab", "checkbox", "radio")) return false
-        return label.length <= MAX_BUTTON_LABEL && (clearsMore.containsMatchIn(label) || finalPattern.containsMatchIn(label.replace(pagesNotActions, "")))
+        val isName = label.length <= MAX_BUTTON_LABEL || roleOf(line) in setOf("button", "icon button")
+        return isName && (clearsMore.containsMatchIn(label) || finalPattern.containsMatchIn(label.replace(pagesNotActions, "")))
     }
 
     /** Enter sends a message in many chat apps, but only searches in a search field. */

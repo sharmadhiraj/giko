@@ -16,6 +16,10 @@ class GuardTest {
     }
 
     @Test
+    fun `asks before a button with a long name`() =
+        assertTrue(tap("button", "Pay NPR 5,000 to Himalayan Coffee Roasters Private Limited in Kathmandu now"))
+
+    @Test
     fun `asks when the AI marks the step as final`() = assertTrue(tap("button", "Go", isFinal = true))
 
     @Test

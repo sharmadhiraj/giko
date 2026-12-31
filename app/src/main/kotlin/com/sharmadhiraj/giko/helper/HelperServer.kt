@@ -62,6 +62,7 @@ class HelperServer(port: Int, private val token: String, private val build: Stri
         "page" -> phone.readPage(request.optString("find"))
         "element" -> phone.describe(request.getInt("id"), request.optString("label"))
         "tap" -> phone.tap(request.getInt("id"), request.optBoolean("long"), request.optBoolean("quick"))
+        "spot" -> phone.describeSpot(request.getInt("x"), request.getInt("y"))
         "tapAt" -> phone.tapAt(request.getInt("x"), request.getInt("y"))
         "type" -> phone.type(request.getInt("id"), request.getString("text"))
         "scroll" -> phone.scroll(request.getString("direction"), request.optInt("id", 0))
