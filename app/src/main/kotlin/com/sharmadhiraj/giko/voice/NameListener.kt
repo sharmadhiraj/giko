@@ -9,9 +9,10 @@ import android.content.IntentFilter
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.util.Log
+import com.sharmadhiraj.giko.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -37,19 +38,21 @@ class NameListener(private val context: Context, private val onCalled: () -> Uni
         }
     }
 
+    /** On its own thread: reading blocks, and would keep the signal to stop from coming through. */
     @SuppressLint("MissingPermission")
-    private suspend fun listen(spotter: NameSpotter) {
+    private suspend fun listen(spotter: NameSpotter) = withContext(Dispatchers.IO) {
         val microphone = AudioRecord(
             MediaRecorder.AudioSource.VOICE_RECOGNITION, NameSpotter.SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
             NameSpotter.SAMPLE_RATE * Short.SIZE_BYTES,
         )
         try {
-            if (microphone.state != AudioRecord.STATE_INITIALIZED) return
+            if (microphone.state != AudioRecord.STATE_INITIALIZED) return@withContext
             microphone.startRecording()
+            if (BuildConfig.DEBUG) Log.d("GikoTest", "EAR waits for the name")
             val sound = ShortArray(NameSpotter.SAMPLE_RATE / 10)
-            while (currentCoroutineContext().isActive) {
+            while (isActive) {
                 val count = microphone.read(sound, 0, sound.size)
-                if (count <= 0) return
+                if (count <= 0) return@withContext
                 if (spotter.hears(FloatArray(count) { sound[it] / 32768f }) && !keyguard.isDeviceLocked) withContext(Dispatchers.Main) { onCalled() }
             }
         } finally {

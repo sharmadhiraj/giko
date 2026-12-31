@@ -24,9 +24,12 @@ class NameSpotter(context: Context) : AutoCloseable {
         ),
     )
     private val stream = spotter.createStream()
+    private val gate = SoundGate()
 
     fun hears(sound: FloatArray): Boolean {
-        stream.acceptWaveform(sound, SAMPLE_RATE)
+        val voice = gate.pass(sound)
+        if (voice.isEmpty()) return false
+        voice.forEach { stream.acceptWaveform(it, SAMPLE_RATE) }
         var isCalled = false
         while (spotter.isReady(stream)) {
             spotter.decode(stream)
