@@ -52,28 +52,56 @@ fun ConnectScreen(phone: Phone) {
         }
     }
 
-    val isSamsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
     val step = when {
         !hasWifi -> SetupStep("Connect to Wi-Fi", listOf("Android only allows this setup on Wi-Fi."), "Choose a network") {
             context.open(Intent(Settings.Panel.ACTION_WIFI))
         }
         !hasDeveloperOptions -> SetupStep(
             "Unlock developer options",
-            listOfNotNull("Tap Software information.".takeIf { isSamsung }, "Tap Build number 7 times.", "Come back here."), "Open About phone",
+            listOfNotNull("Tap Software information.".takeIf { brand == Brand.SAMSUNG }, "Tap Build number 7 times.", "Come back here."), "Open About phone",
         ) { context.open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
         else -> SetupStep(
             "Connect this phone",
-            listOf(
+            listOfNotNull(
                 "Switch on Wireless debugging at the top.",
                 "Tap \"Pair device with pairing code\" and leave the code on the screen.",
                 "Pull down your notifications and type the code into ours. You come back here by yourself.",
+                "No field for the code? Set the notification style to Android in the phone's settings.".takeIf { brand == Brand.XIAOMI },
             ),
             "Open Wireless debugging",
         ) { startPairing.launch(Manifest.permission.POST_NOTIFICATIONS) }
     }
-    Screen(
-        step.title, note = "Only once. No root, no computer.", bottom = { MainButton(step.action, onClick = step.onAction) },
-    ) { step.lines.forEachIndexed { index, line -> StepCard(index + 1, line, isNumbered = step.lines.size > 1) } }
+    StepPage(step)
+}
+
+/** Some brands let the app connect, but not touch anything until this switch is on. */
+@Composable
+fun OneMoreSwitch(onCheck: () -> Unit) {
+    val context = LocalContext.current
+    LifecycleResumeEffect(Unit) {
+        onCheck()
+        onPauseOrDispose { }
+    }
+    val line = when (brand) {
+        Brand.XIAOMI -> "Turn on \"USB debugging (Security settings)\". It is not the same as \"USB debugging\"."
+        Brand.OPPO -> "Turn off \"Permission monitoring\". On some phones: turn on \"Disable permission monitoring\"."
+        else -> "Look near \"USB debugging\" for a security switch that lets debugging control the phone, and turn it on."
+    }
+    StepPage(SetupStep("One more switch", listOf(line, "Come back here."), "Open developer options") { context.open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) })
+}
+
+@Composable
+private fun StepPage(step: SetupStep) = Screen(
+    step.title, note = "Only once. No root, no computer.", bottom = { MainButton(step.action, onClick = step.onAction) },
+) { step.lines.forEachIndexed { index, line -> StepCard(index + 1, line, isNumbered = step.lines.size > 1) } }
+
+private enum class Brand { SAMSUNG, XIAOMI, OPPO, OTHER }
+
+private val brand = when (Build.MANUFACTURER.lowercase()) {
+    "samsung" -> Brand.SAMSUNG
+    "xiaomi", "redmi", "poco" -> Brand.XIAOMI
+    "oppo", "realme", "oneplus" -> Brand.OPPO
+    else -> Brand.OTHER
 }
 
 private class SetupStep(val title: String, val lines: List<String>, val action: String, val onAction: () -> Unit)

@@ -38,6 +38,7 @@ fun GikoApp(app: App) {
             when {
                 task.task.isNotEmpty() -> TaskScreen(app.agent, app.voice, task, onStop = { AgentService.stop(context) })
                 phone == PhoneState.NOT_PAIRED -> ConnectScreen(app.phone)
+                phone == PhoneState.RESTRICTED -> OneMoreSwitch { scope.launch { app.phone.connect() } }
                 !ai.isComplete || place == Place.AI -> {
                     val isFirstTime = !ai.isComplete
                     BackHandler(enabled = !isFirstTime) { place = Place.SETTINGS }

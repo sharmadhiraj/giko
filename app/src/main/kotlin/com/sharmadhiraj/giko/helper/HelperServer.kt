@@ -69,6 +69,7 @@ class HelperServer(port: Int, private val token: String, private val build: Stri
         "show" -> phone.showToPerson()
         "hide" -> phone.hideAgain()
         "allow" -> phone.allowSettingsAccess(request.getString("package"))
+        "mayTouch" -> phone.mayTouch().toString()
         "quit" -> phone.close()
         else -> throw IllegalArgumentException("Unknown command $command")
     }

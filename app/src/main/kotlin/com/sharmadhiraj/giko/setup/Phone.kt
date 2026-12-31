@@ -21,7 +21,8 @@ import kotlinx.coroutines.withContext
 import java.net.ServerSocket
 import java.security.SecureRandom
 
-enum class PhoneState { NOT_PAIRED, CONNECTING, READY, NOT_CONNECTED }
+/** RESTRICTED: connected, but the phone's maker holds the needed rights back until one more switch is on. */
+enum class PhoneState { NOT_PAIRED, CONNECTING, RESTRICTED, READY, NOT_CONNECTED }
 
 /** The phone as the agent sees it: paired once, then connected again without help whenever that is possible. */
 class Phone(private val context: Context) {
@@ -63,12 +64,15 @@ class Phone(private val context: Context) {
             val hasAdb = runCatching { connectAdb() }.onFailure(::onAdbFailure).isSuccess
             val hasHelper = isHelperRunning() || hasAdb && runCatching { startHelper() }.onFailure { Log.w(TAG, "Helper not started", it) }.getOrDefault(false)
             if (hasHelper && hasAdb) openBridge()
+            val mayTouch = hasHelper && runCatching { helper.text("mayTouch") }.getOrNull() != "false"
+            if (mayTouch && !hasSettingsAccess) runCatching { helper.text("allow", "package" to context.packageName) }
             currentState.value = when {
-                hasHelper -> PhoneState.READY
+                mayTouch -> PhoneState.READY
+                hasHelper -> PhoneState.RESTRICTED
                 store.getBoolean(PAIRED, false) -> PhoneState.NOT_CONNECTED
                 else -> PhoneState.NOT_PAIRED
             }
-            hasHelper
+            mayTouch
         }
     }
 
@@ -92,10 +96,11 @@ class Phone(private val context: Context) {
         check(adb.isConnected) { "Wireless debugging is off" }
     }
 
+    private val hasSettingsAccess get() = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
     private suspend fun turnOnWirelessDebugging() {
-        val isAllowed = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         check(hasWifi) { "No Wi-Fi" }
-        if (!isAllowed || Settings.Global.getInt(context.contentResolver, WIRELESS_DEBUGGING, 0) == 1) return
+        if (!hasSettingsAccess || Settings.Global.getInt(context.contentResolver, WIRELESS_DEBUGGING, 0) == 1) return
         Settings.Global.putInt(context.contentResolver, WIRELESS_DEBUGGING, 1)
         delay(TURN_ON_MILLIS)
     }
@@ -124,10 +129,7 @@ class Phone(private val context: Context) {
         )
         repeat(START_TRIES) {
             delay(START_TRY_MILLIS)
-            if (isHelperRunning()) {
-                helper.text("allow", "package" to context.packageName)
-                return true
-            }
+            if (isHelperRunning()) return true
         }
         Log.w(TAG, "Helper does not answer: $output ${adb.run("tail -5 $HELPER_LOG")}")
         return false
