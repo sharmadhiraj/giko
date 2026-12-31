@@ -21,7 +21,6 @@ import com.sharmadhiraj.giko.R
 import com.sharmadhiraj.giko.agent.TaskState
 import com.sharmadhiraj.giko.ui.GLOW
 import com.sharmadhiraj.giko.ui.GLOW_ASKS
-import com.sharmadhiraj.giko.ui.GLOW_DONE
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -59,7 +58,7 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
 
     fun show(state: TaskState) {
         spinner.visibility = if (state.isRunning && state.question == null) View.VISIBLE else View.GONE
-        val glow = if (state.question != null) GLOW_ASKS else if (state.outcome != null) GLOW_DONE else GLOW
+        val glow = if (state.question != null) GLOW_ASKS else GLOW
         circle.colors = glow.take(3).map { it.toArgb() }.toIntArray()
         circle.alpha = if (state.task.isEmpty()) IDLE_ALPHA else 255
         view.contentDescription = when {

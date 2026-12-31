@@ -62,7 +62,7 @@ fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () ->
     BackHandler(onBack = onBack)
     Screen("Settings", onBack = onBack) {
         SettingRow("AI", "${ai.provider.title}, ${ai.model}", onClick = onEditAi)
-        SwitchRow("Floating button", "Ask from any app with one tap", hasButton) {
+        SwitchRow("Show Giko everywhere", "A small button on top of every app. Tap it to ask.", hasButton) {
             hasButton = it
             ReadyService.setButton(context, it)
         }
