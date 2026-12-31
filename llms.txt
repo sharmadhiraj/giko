@@ -11,7 +11,7 @@
 
 ## Facts
 
-- Version 1.0.0, free, MIT license, Kotlin and Jetpack Compose, Android 13 (API 33) or newer, arm64 only. Not on Google Play.
+- Version 1.0.1, free, MIT license, Kotlin and Jetpack Compose, Android 13 (API 33) or newer, arm64 only. Not on Google Play.
 - AI providers: Gemini, OpenRouter (which also has Meta Muse Spark, Grok, DeepSeek and Qwen), OpenAI, Claude, and any OpenAI-compatible server such as Ollama. The person brings the key. It is stored encrypted on the phone.
 - Free ways to use it: the Gemini API free tier (no card, limits per minute and day, Google may use the content), OpenRouter models ending in ":free" (daily limit), or a local server.
 - No server of its own, no account, no analytics, no ads. The task and the screens it works on go only to the chosen AI.

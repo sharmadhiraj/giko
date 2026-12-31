@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-31)
 
 - A clear ring turns around the floating button while Giko works, and the button slides aside instead of jumping
 - No more grey square around the button after a key press

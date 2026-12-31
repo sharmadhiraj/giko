@@ -10,7 +10,7 @@ fun properties(path: String) = Properties().apply { rootProject.file(path).takeI
 val defaultAiKey: String = properties("local.properties").getProperty("ai.key", "").trim()
 
 /** The release tag is v followed by this. */
-val appVersion = "1.0.0"
+val appVersion = "1.0.1"
 val versionParts = appVersion.split(".").map(String::toInt)
 
 /** Not in the repo. Without it, release builds stay unsigned. */
