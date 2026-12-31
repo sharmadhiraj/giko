@@ -63,13 +63,14 @@
 <style>
 :root{color-scheme:only light;--ink:#1b1535;--muted:#5f5a75;--line:#e8e5f3;--tint:#f6f3ff;--brand:#5b3fd9}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--brand)}
 img,video{display:block;height:auto}
 :focus-visible{outline:3px solid #b9abff;outline-offset:3px;border-radius:6px}
 .wrap{max-width:980px;margin:0 auto;padding:0 22px}
-.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:12px;padding-bottom:12px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
 .top nav a{color:var(--muted);text-decoration:none;font-size:15px;margin-left:20px;padding:8px 0}
 .top nav a:hover{color:var(--ink)}
@@ -121,11 +122,13 @@ section{padding:42px 0}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
+<header class="top">
+  <div class="wrap">
     <a class="brand" href="/"><img src="/img/icon.svg" alt="" width="32" height="32">Giko</a>
     <nav><a href="#how">How it works</a><a href="#security">Security</a><a href="https://github.com/sharmadhiraj/giko">GitHub</a></nav>
-  </header>
+  </div>
+</header>
+<div class="wrap">
 
   <main>
     <div class="hero">
@@ -136,8 +139,8 @@ section{padding:42px 0}
         <p class="fine">Free and open source. Android 13 or newer. No root.</p>
       </div>
       <div class="stage">
-        <video autoplay muted loop playsinline width="720" height="1467" poster="/img/demo.webp" aria-label="Giko adds the ingredients for carbonara to the basket of a grocery app, asks before it places the order, and shows the result"><source src="/video/demo.mp4" type="video/mp4"></video>
-        <p>"I'm cooking carbonara tonight. Order what I need."<br><small>Real recording in a demo shop, waiting times shortened</small></p>
+        <video autoplay muted loop playsinline width="540" height="1200" poster="/img/demo.webp" aria-label="A person types an order for a pancake breakfast. Giko fills the basket of a grocery app, asks, and orders. Then Maya asks when they will be home: Giko reads the drive in Google Maps and answers her in the chat"><source src="/video/demo.mp4" type="video/mp4"></video>
+        <p>Order breakfast. Tell Maya when you will be home.<br><small>Staged demo: made-up shop, chat and AI answers, real app and map</small></p>
       </div>
     </div>
 
@@ -152,7 +155,7 @@ section{padding:42px 0}
 
     <section>
       <h2>Things to ask</h2>
-      <ul class="asks"><li>"Order what I need for dinner"</li><li>"Tell Maya how long my drive takes"</li><li>"Make the text on my phone bigger"</li><li>"Find a quiet cafe near the station"</li><li>"What can I delete to free up space?"</li></ul>
+      <ul class="asks"><li>"Order what I need for a pancake breakfast"</li><li>"Reply to Maya when I will reach home"</li><li>"Make the text on my phone bigger"</li><li>"Find a quiet cafe near the station"</li><li>"What can I delete to free up space?"</li></ul>
     </section>
 
     <section id="security">

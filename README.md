@@ -9,10 +9,11 @@ Android 13 or newer. [How to install](docs/install.md) · [giko.sharmadhiraj.com
 
 ## Demo
 
-"I'm cooking carbonara tonight. Order what I need." Giko picks the ingredients, fills the basket and asks before it buys. (The shop is a
-demo app, and waiting times are shortened.)
+Two everyday tasks. Giko orders what you need for breakfast, and asks before it buys. Then Maya wants to know when you will be home:
+Giko looks up the drive in Google Maps and writes back. (A staged demo: the shop, the chat and the AI's answers are made up. The app and
+the map are real. [How long real tasks take](docs/ai.md).)
 
-<img src="screenshots/demo.gif" width="300" alt="Giko adds the ingredients for carbonara to the basket of a grocery app, asks before it places the order, and shows the result">
+<img src="screenshots/demo.gif" width="300" alt="A person types an order for a pancake breakfast. Giko fills the basket of a grocery app, asks, and orders. Then Maya asks when they will be home: Giko reads the drive in Google Maps and answers her in the chat">
 
 ## What it does
 
