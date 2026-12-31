@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
@@ -67,6 +68,10 @@ class ReadyService : Service() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        button?.returnToSide()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         button?.remove()
@@ -115,8 +120,14 @@ class ReadyService : Service() {
         fun setButton(context: Context, isOn: Boolean) = save(context, BUTTON, isOn)
         fun setAnswersToName(context: Context, isOn: Boolean) = save(context, NAME, isOn)
 
+        /** Android may refuse this in the background, such as after a force stop. Then it starts when the person opens the app. */
         fun startIfWanted(context: Context) {
-            if (isWanted(context) && Settings.canDrawOverlays(context)) context.startForegroundService(Intent(context, ReadyService::class.java))
+            if (!isWanted(context) || !Settings.canDrawOverlays(context)) return
+            try {
+                context.startForegroundService(Intent(context, ReadyService::class.java))
+            } catch (error: IllegalStateException) {
+                Log.i("Giko", "The button starts later", error)
+            }
         }
 
         private fun save(context: Context, name: String, isOn: Boolean) {

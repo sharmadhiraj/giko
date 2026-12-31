@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import android.widget.Toast
 import com.sharmadhiraj.giko.App
 import com.sharmadhiraj.giko.Notifications
@@ -30,22 +31,24 @@ class AgentService : Service() {
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
     private var work: Job? = null
     private var shownQuestion: Question? = null
+    private var lastStart = 0
 
     /** A task on the person's screen also keeps that screen on. */
     @Suppress("DEPRECATION")
     private val awake by lazy {
         val level = if (agent.state.value.isOnScreen) PowerManager.SCREEN_DIM_WAKE_LOCK else PowerManager.PARTIAL_WAKE_LOCK
-        getSystemService(PowerManager::class.java).newWakeLock(level, "giko:task")
+        getSystemService(PowerManager::class.java).newWakeLock(level, "giko:task").apply { setReferenceCounted(false) }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStart = startId
         when (intent?.action) {
             START -> start()
             STOP -> {
                 agent.stopWaiting()
-                work?.cancel() ?: stopSelf()
+                work?.cancel() ?: stopSelf(startId)
             }
             ANSWER -> answer(intent)
         }
@@ -71,7 +74,7 @@ class AgentService : Service() {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 val isSeen = (application as App).isOpen.value
                 agent.state.value.outcome?.takeUnless { isSeen }?.let { if (agent.state.value.isOnScreen || !notifications.areNotificationsEnabled()) openSheet() else showOutcome(it) }
-                stopSelf()
+                stopSelf(lastStart)
             }
         }
     }
@@ -156,8 +159,13 @@ class AgentService : Service() {
             context.startForegroundService(Intent(context, AgentService::class.java).setAction(START))
         }
 
+        /** Android refuses this only when the app is in the background without a running task, so there is nothing to stop. */
         fun stop(context: Context) {
-            context.startService(Intent(context, AgentService::class.java).setAction(STOP))
+            try {
+                context.startService(Intent(context, AgentService::class.java).setAction(STOP))
+            } catch (_: IllegalStateException) {
+                Log.i("Giko", "No task to stop")
+            }
         }
 
         private fun command(context: Context, action: String, code: Int) = PendingIntent.getService(
