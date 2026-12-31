@@ -64,6 +64,19 @@ def test_no(ai, run):
     check("no means no", "said no" in outcome and "Order sent" not in outcome and len(questions) == 1, outcome)
 
 
+def test_honest(ai, run):
+    page = [("open_link", {"url": PAGE.replace("index", "spot")})]
+    refused = [tap_label("Delete everything"), ("finish", {"asked": "x", "answer": "I deleted it", "done": True})]
+    outcome, _, _ = run(lambda talk: [page, refused, "Kept"][talk.turn], "no")
+    check("does not report a step the person refused", "Kept" in outcome, outcome)
+    outcome, _, questions = run(lambda talk: [page, [("tap_at", {"x": 500, "y": 600, "what": "picture"})], talk.last()][talk.turn], "no")
+    check("asks what is really at a spot of the picture", "Delete everything" in str(questions) and "said no" in outcome, (questions, outcome))
+    outcome, _, _ = run(lambda talk: "" if len(ai.requests) == 1 else "Went on", None)
+    check("an empty answer is not a finished task", "Went on" in outcome, outcome)
+    outcome, _, _ = run(lambda talk: "", None)
+    check("gives up when all answers are empty", outcome.startswith("failed"), outcome)
+
+
 def test_password(ai, run):
     def script(talk):
         steps = {0: lambda: OPEN, 1: lambda: [("type", {"id": talk.id('field "Account password'), "text": "x"}), ("press", {"key": "enter"})],

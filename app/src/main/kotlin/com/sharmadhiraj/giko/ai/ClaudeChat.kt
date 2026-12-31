@@ -21,7 +21,7 @@ class ClaudeChat(settings: AiSettings, private val instructions: String, tools: 
             "max_tokens", "model_context_window_exceeded" -> throw AiException("The task got too long for this model.")
         }
         val content = answer.getJSONArray("content")
-        messages.put(JSONObject().put("role", "assistant").put("content", content))
+        if (content.length() > 0) messages.put(JSONObject().put("role", "assistant").put("content", content))
         val blocks = (0 until content.length()).map(content::getJSONObject)
         return Reply(
             text = blocks.filter { it.getString("type") == "text" }.joinToString("\n") { it.getString("text") }.trim(),

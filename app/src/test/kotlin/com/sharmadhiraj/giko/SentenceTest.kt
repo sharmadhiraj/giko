@@ -14,6 +14,10 @@ class SentenceTest {
     }
 
     @Test
+    fun `shows no stars or hashes of an AI that decorates its answers`() =
+        assertEquals("Total: 540 for 2 * 3 people", "## Total: **540** for `2 * 3` people".asSentence())
+
+    @Test
     fun `leaves names, addresses and other scripts alone`() =
         listOf("iPhone 17 is cheaper", "google.com is open", "me@site.org", "255", "काम भयो", "").forEach { assertEquals(it, it.asSentence()) }
 }

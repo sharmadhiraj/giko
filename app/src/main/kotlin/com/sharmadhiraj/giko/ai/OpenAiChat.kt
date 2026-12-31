@@ -37,10 +37,11 @@ class OpenAiChat(settings: AiSettings, instructions: String, tools: List<Tool>, 
         val choice = answer.optJSONArray("choices")?.optJSONObject(0) ?: throw AiException("The AI sent an empty answer")
         val message = choice.getJSONObject("message")
         if (choice.optString("finish_reason") == "length") throw AiException("The task got too long for this model.")
-        messages.put(message)
         val calls = message.optJSONArray("tool_calls") ?: JSONArray()
+        val text = if (message.isNull("content")) "" else message.optString("content").trim()
+        if (text.isNotEmpty() || calls.length() > 0) messages.put(message)
         return Reply(
-            text = if (message.isNull("content")) "" else message.optString("content").trim(),
+            text = text,
             calls = (0 until calls.length()).map { calls.getJSONObject(it).toCall() },
         )
     }

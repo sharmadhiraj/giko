@@ -43,6 +43,8 @@ class Question(val kind: QuestionKind, val text: String, val options: List<Strin
 
 class Outcome(val isDone: Boolean, val text: String)
 
+private class NoAnswer : Exception()
+
 data class TaskState(
     val task: String = "",
     /** On the person's own screen instead of the hidden one. */
@@ -114,6 +116,8 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
             throw error
         } catch (error: AiException) {
             Outcome(false, error.message.orEmpty())
+        } catch (_: NoAnswer) {
+            Outcome(false, "I waited for your answer and then stopped. Start the task again when you are ready.")
         } catch (error: IOException) {
             Outcome(false, "The connection to the phone was lost. Start the task again.")
         } catch (error: HelperRefused) {
@@ -146,17 +150,24 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         val learned = lessons()
         val worked = mutableListOf<String>()
         val failures = mutableListOf<String>()
+        var emptyAnswers = 0
         fun done(outcome: Outcome) = outcome.also { if (it.isDone) learned?.learn(task.task, worked, failures, System.currentTimeMillis()) }
         conversation.addRequest("Today is ${LocalDate.now()}. Task: ${task.task}${learned?.hintFor(task.task).orEmpty()}")
         repeat(MAX_TURNS) {
             showActivity("Waiting for ${settings.name}")
             val reply = runInterruptible(Dispatchers.IO) { conversation.send() }
-            if (reply.calls.isEmpty()) return done(Outcome(true, reply.text.ifEmpty { "Done." }))
+            if (reply.calls.isEmpty()) {
+                if (reply.text.isNotEmpty()) return done(Outcome(true, reply.text))
+                if (++emptyAnswers > MAX_EMPTY_ANSWERS) return Outcome(false, "The AI stopped without an answer. Try again, or choose another model.")
+                conversation.addRequest("Your answer was empty. Go on with the task, or call finish.")
+                return@repeat
+            }
             val results = mutableListOf<ToolResult>()
             for ((index, call) in reply.calls.withIndex()) {
                 val input = call.input
-                if (call.name == "finish" && input != null) return done(Outcome(input.optBoolean("done", true), input.optString("answer")))
-                results += if (results.any { it.failed }) ToolResult(call.id, "Skipped, because the step before it failed.", failed = true)
+                val isBroken = results.any { it.failed || it.text == SAID_NO }
+                if (call.name == "finish" && input != null && !isBroken) return done(Outcome(input.optBoolean("done", true), input.optString("answer")))
+                results += if (isBroken) ToolResult(call.id, "Skipped, because the step before it was not done.", failed = true)
                 else result(call, isLast = index == reply.calls.lastIndex).also {
                     if (BuildConfig.DEBUG) Log.d("GikoTest", "BACK ${it.text.replace('\n', ' ')}")
                     val step = call.asLesson() ?: return@also
@@ -223,7 +234,7 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
     }
 
     private suspend fun openApp(name: String): String {
-        val app = apps.all().named(name)
+        val app = withContext(Dispatchers.IO) { apps.all() }.named(name)
         return openScreen(app.name) { text("launch", "component" to app.component) }
     }
 
@@ -254,7 +265,10 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
 
     private suspend fun tap(element: JSONObject, isFinal: Boolean, isLong: Boolean): String {
         val label = element.getString("label")
-        if (Guard.needsYes(element.getString("line"), label, isFinal) && !isAllowed("Tap \"${label.ifEmpty { "this button" }}\"?")) return SAID_NO
+        if (Guard.needsYes(element.getString("line"), label, isFinal)) {
+            if (!isAllowed("Tap \"${label.ifEmpty { "this button" }}\"?")) return SAID_NO
+            makeSureItIsStillThere(element)
+        }
         showActivity(if (label.isEmpty()) "Tapping" else "Tapping \"${label.take(40)}\"")
         lastTaps += "\"${label.take(40)}\""
         return touch(element.getInt("x"), element.getInt("y")) { text("tap", "id" to element.getInt("id"), "long" to isLong) }
@@ -278,11 +292,21 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         return helper { text("read") }
     }
 
+    /** The person may take a while to say yes, and the screen may have moved on. */
+    private suspend fun makeSureItIsStillThere(element: JSONObject) {
+        helper { text("read") }
+        describe(element)
+    }
+
     private suspend fun tapAt(input: JSONObject): String {
-        val what = input.getString("what")
-        if (Guard.needsYes("", what, input.optBoolean("final")) && !isAllowed("Tap \"$what\"?")) return SAID_NO
+        val spot = arrayOf("x" to input.getInt("x"), "y" to input.getInt("y"))
+        val there = JSONObject(helper { text("spot", *spot) })
+        val label = there.optString("label")
+        val what = label.ifEmpty { input.getString("what") }
+        val needsYes = Guard.needsYes(there.optString("line"), label, input.optBoolean("final")) || Guard.needsYes("", input.getString("what"), false)
+        if (needsYes && !isAllowed("Tap \"$what\"?")) return SAID_NO
         showActivity("Tapping ${what.take(40)}")
-        return touch(input.getInt("x") * screenSize.x / 1000, input.getInt("y") * screenSize.y / 1000) { text("tapAt", "x" to input.getInt("x"), "y" to input.getInt("y")) }
+        return touch(input.getInt("x") * screenSize.x / 1000, input.getInt("y") * screenSize.y / 1000) { text("tapAt", *spot) }
     }
 
     private suspend fun type(field: JSONObject, text: String, thenEnter: Boolean, isFinal: Boolean): String {
@@ -322,7 +346,9 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
     private suspend fun ask(kind: QuestionKind, text: String, options: List<String> = emptyList()): String {
         answer = CompletableDeferred()
         current.update { it.copy(question = Question(kind, text.asSentence(), options)) }
-        return answer.await().also { current.update { state -> state.copy(question = null) } }
+        val given = withTimeoutOrNull(ANSWER_MILLIS) { answer.await() } ?: throw NoAnswer()
+        current.update { it.copy(question = null) }
+        return given
     }
 
     /** Turns the number and label from the AI into the element that is meant. */
@@ -350,6 +376,10 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         const val NO = "no"
         private const val MAX_TURNS = 60
         private const val MAX_OPTIONS = 6
+        private const val MAX_EMPTY_ANSWERS = 2
+
+        /** Shorter than the helper keeps an unused screen open. */
+        private const val ANSWER_MILLIS = 15 * 60_000L
         private const val REST_MILLIS = 1_000L
         private const val NO_ENTER = " Enter was not pressed, because it may send this text. Often the result already shows. To send it, press enter with final true."
         private val SCREEN_TOOLS = setOf("open_app", "open_link", "tap", "press_keys", "type", "scroll", "press", "tap_at", "wait", "hand_over")
