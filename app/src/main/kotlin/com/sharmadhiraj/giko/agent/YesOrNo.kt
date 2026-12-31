@@ -10,6 +10,13 @@ fun yesOrNo(words: String): String? {
     }
 }
 
+/** Speech recognition gives its best guess first. A no counts wherever it is, a yes only when it is likely. */
+fun yesOrNo(guesses: List<String>): String? {
+    val meanings = guesses.map(::yesOrNo)
+    return if (Agent.NO in meanings) Agent.NO else meanings.take(LIKELY_GUESSES).firstNotNullOfOrNull { it }
+}
+
+private const val LIKELY_GUESSES = 3
 private val NOT_WORD = Regex("[^\\p{L}\\p{M}\\p{N}]+")
 private val NO_WORDS = listOf("no", "nope", "not", "don", "dont", "never", "stop", "cancel", "wait", "होइन", "हुँदैन", "हुदैन", "छैन", "नगर", "पर्दैन", "नहीं", "मत", "रुको")
-private val YES_WORDS = listOf("yes", "yeah", "yep", "yup", "sure", "ok", "okay", "go ahead", "continue", "go on", "do it", "done", "finished", "हो", "हुन्छ", "हजुर", "ठीक", "गर", "हाँ", "हां", "जी")
+private val YES_WORDS = listOf("yes", "yeah", "yep", "yup", "sure", "ok", "okay", "go ahead", "continue", "go on", "do it", "done", "finished", "ready", "हो", "हुन्छ", "हजुर", "ठीक", "गर", "हाँ", "हां", "जी")

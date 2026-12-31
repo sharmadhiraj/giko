@@ -32,22 +32,25 @@ import com.sharmadhiraj.giko.voice.rememberEar
  * otherwise after a tap on the microphone. [understand] gives null for words that are no answer.
  */
 @Composable
-fun VoiceAnswer(voice: Voice, turn: Any, isHandsFree: Boolean, askAgain: String, understand: (String) -> String?, beforeListening: suspend () -> Unit, onAnswer: (String) -> Unit) {
+fun VoiceAnswer(
+    voice: Voice, turn: Any, isHandsFree: Boolean, askAgain: String, expected: List<String>, understand: (guesses: List<String>) -> String?,
+    beforeListening: suspend () -> Unit, onAnswer: (String) -> Unit,
+) {
     var misses by remember(turn) { mutableIntStateOf(0) }
-    val ear = rememberEar { words, _ -> words?.let(understand)?.let(onAnswer) ?: misses++ }
+    val ear = rememberEar { guesses, _ -> understand(guesses)?.let(onAnswer) ?: misses++ }
     if (!ear.canListen) return
-    val askForMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) ear.listen() }
+    val askForMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) ear.listen(expected) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(turn, isHandsFree, misses) {
         if (!isHandsFree || !ear.isAllowed || ear.problem != null || misses >= MOST_TRIES) return@LaunchedEffect
         if (misses == 0) beforeListening() else voice.say(askAgain)
-        lifecycle.withResumed { ear.listen() }
+        lifecycle.withResumed { ear.listen(expected) }
     }
     Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         if (ear.isListening) {
             Text(ear.words.ifEmpty { "I am listening" }, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
         } else {
-            TextButton({ if (ear.isAllowed) ear.listen() else askForMicrophone.launch(Manifest.permission.RECORD_AUDIO) }) {
+            TextButton({ if (ear.isAllowed) ear.listen(expected) else askForMicrophone.launch(Manifest.permission.RECORD_AUDIO) }) {
                 Icon(painterResource(R.drawable.ic_mic), null)
                 Text(ear.problem ?: "Answer by voice", Modifier.padding(start = 8.dp))
             }
