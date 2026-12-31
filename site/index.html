@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Agent for Android That Uses Your Apps for You | Giko</title>
+<meta name="description" content="Free, open source AI agent for Android. Say or type a task, and it taps, types and reads in your real apps. No root. Works with Gemini, OpenAI, Claude and more.">
+<link rel="canonical" href="https://giko.sharmadhiraj.com/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Dhiraj Sharma">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Giko for AI assistants">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Giko">
+<meta property="og:title" content="Giko: an AI agent that uses your Android apps for you">
+<meta property="og:description" content="Say or type a task, and your phone does it in your real apps. Free and open source, with the AI you choose.">
+<meta property="og:url" content="https://giko.sharmadhiraj.com/">
+<meta property="og:image" content="https://giko.sharmadhiraj.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Giko: say it, your phone does it">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {"@type": "WebSite", "name": "Giko", "url": "https://giko.sharmadhiraj.com/"},
+    {
+      "@type": "MobileApplication",
+      "name": "Giko",
+      "description": "Open source AI agent for Android that does tasks in your real apps from one typed or spoken request, with the AI you choose.",
+      "operatingSystem": "Android 13 or newer",
+      "applicationCategory": "UtilitiesApplication",
+      "url": "https://giko.sharmadhiraj.com/",
+      "downloadUrl": "https://github.com/sharmadhiraj/giko/releases/latest/download/giko.apk",
+      "image": "https://giko.sharmadhiraj.com/img/icon-512.png",
+      "license": "https://github.com/sharmadhiraj/giko/blob/main/LICENSE",
+      "isAccessibleForFree": true,
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "author": {"@type": "Person", "name": "Dhiraj Sharma", "url": "https://sharmadhiraj.com/"},
+      "sameAs": ["https://github.com/sharmadhiraj/giko"]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "Is Giko free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, free and open source. You bring your own AI key. Gemini has a free tier, OpenRouter has free models, and a server of your own costs nothing."}},
+        {"@type": "Question", "name": "Does it need root, Shizuku or a computer?", "acceptedAnswer": {"@type": "Answer", "text": "No. Giko pairs once with the phone's own Wireless debugging. It does not use an accessibility service either."}},
+        {"@type": "Question", "name": "Is it safe?", "acceptedAnswer": {"@type": "Answer", "text": "Your task and its screens go only to the AI you chose. Giko asks before it sends, pays, books or deletes, and never types passwords. It has strong rights on your phone, so download it only from its own GitHub page."}},
+        {"@type": "Question", "name": "Is there OpenAI Skydive for Android?", "acceptedAnswer": {"@type": "Answer", "text": "Not from OpenAI: Skydive works on Mac and Windows. Giko is a separate app that does the same kind of work on an Android phone, with the AI you choose."}},
+        {"@type": "Question", "name": "Can I use Meta's Muse with it?", "acceptedAnswer": {"@type": "Answer", "text": "Not the Muse app, but its models: Muse Spark is available through OpenRouter, which Giko supports."}},
+        {"@type": "Question", "name": "Why is it not on Google Play?", "acceptedAnswer": {"@type": "Answer", "text": "Google Play does not allow apps that work in other apps on their own. That is why Android asks before you install it."}}
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root{color-scheme:only light;--ink:#1b1535;--muted:#5f5a75;--line:#e8e5f3;--tint:#f6f3ff;--brand:#5b3fd9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--brand)}
+img,video{display:block;height:auto}
+:focus-visible{outline:3px solid #b9abff;outline-offset:3px;border-radius:6px}
+.wrap{max-width:980px;margin:0 auto;padding:0 22px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
+.top nav a{color:var(--muted);text-decoration:none;font-size:15px;margin-left:20px;padding:8px 0}
+.top nav a:hover{color:var(--ink)}
+h1,h2{letter-spacing:-.025em;text-wrap:balance;margin:0}
+h1{font-size:clamp(35px,5.2vw,54px);line-height:1.08}
+h2{font-size:clamp(25px,3.2vw,33px);line-height:1.2}
+h3{font-size:18px;margin:0 0 4px}
+section{padding:60px 0}
+section p{color:var(--muted)}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:56px;align-items:center;padding:40px 0 50px}
+.lede{font-size:19px;color:var(--muted);margin:18px 0 28px;max-width:28em}
+.btn{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(90deg,#5b3fd9,#8238d6);color:#fff;text-decoration:none;font-weight:650;padding:15px 28px;border-radius:99px}
+.btn:hover{filter:brightness(.92)}
+.fine{font-size:14.5px;color:var(--muted);margin:14px 0 0}
+.stage{background:var(--tint);border-radius:32px;padding:30px;display:grid;justify-items:center}
+.stage video{width:min(270px,66vw);border-radius:30px;border:7px solid #1b1535;background:#1b1535}
+.stage p{margin:16px 0 0;font-size:14.5px;text-align:center;color:var(--muted)}
+.grid{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.grid.two{grid-template-columns:repeat(2,1fr)}
+.grid p{margin:0}
+.num{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--brand);font-weight:700;margin-bottom:12px}
+.asks{list-style:none;display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 0;padding:0}
+.asks li{background:var(--tint);border-radius:99px;padding:10px 20px}
+.scroll{overflow-x:auto;margin-top:24px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:15.5px}
+th,td{text-align:left;padding:13px 14px 13px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td{color:var(--muted)}
+.us{color:var(--ink);font-weight:600}
+.faq{max-width:720px;margin:0 auto}
+.faq h2{margin-bottom:14px}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;padding:16px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--muted);font-weight:400;font-size:22px;line-height:1.1}
+details[open] summary:after{content:"\2212"}
+details p{margin:0 0 18px}
+.final{text-align:center;padding:16px 0 80px}
+.final .btn{margin-top:22px}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:14.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
+footer a{color:var(--muted)}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+@media (max-width:820px){
+section{padding:42px 0}
+.hero{grid-template-columns:minmax(0,1fr);gap:36px;padding:22px 0 20px}
+.grid,.grid.two{grid-template-columns:1fr;gap:22px}
+}
+@media (max-width:480px){.top nav a:first-child{display:none}.top nav a{margin-left:16px}.stage{padding:22px 14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/img/icon.svg" alt="" width="32" height="32">Giko</a>
+    <nav><a href="#how">How it works</a><a href="#security">Security</a><a href="https://github.com/sharmadhiraj/giko">GitHub</a></nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div>
+        <h1>An AI agent that uses your Android apps for you</h1>
+        <p class="lede">Say or type a task. Giko opens your real apps, taps, types and reads, then tells you the result.</p>
+        <a class="btn" href="https://github.com/sharmadhiraj/giko/releases/latest/download/giko.apk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Download APK</a>
+        <p class="fine">Free and open source. Android 13 or newer. No root.</p>
+      </div>
+      <div class="stage">
+        <video autoplay muted loop playsinline width="720" height="1467" poster="/img/demo.webp" aria-label="Giko turns on dark mode in the settings, then splits a bill in the calculator and shows the answer"><source src="/video/demo.mp4" type="video/mp4"></video>
+        <p>"Turn on dark mode, then split a bill of 4960 between 4 people"</p>
+      </div>
+    </div>
+
+    <section id="how">
+      <h2>How it works</h2>
+      <ol class="grid">
+        <li><span class="num">1</span><h3>Connect once</h3><p>Pair Giko with your phone's own Wireless debugging. No computer, Shizuku or accessibility service.</p></li>
+        <li><span class="num">2</span><h3>Choose your AI</h3><p>Gemini, OpenAI, Claude, OpenRouter, or a server at home. Free options exist.</p></li>
+        <li><span class="num">3</span><h3>Say what you want</h3><p>Type it, tap and speak, or call "Hey Giko". It works in the background or on your screen.</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Things to ask</h2>
+      <ul class="asks"><li>"Make the text on my phone bigger"</li><li>"How long is the drive to Pokhara?"</li><li>"Turn on dark mode"</li><li>"Find a good pasta recipe"</li><li>"How big is my free storage?"</li></ul>
+    </section>
+
+    <section id="security">
+      <h2>You stay in control</h2>
+      <ul class="grid two">
+        <li><h3>It asks first</h3><p>Sending, paying, booking and deleting need your yes.</p></li>
+        <li><h3>Only you and your AI</h3><p>Your task and its screens go to the AI you chose. No Giko server, no account, no tracking.</p></li>
+        <li><h3>Passwords stay yours</h3><p>Giko never types into password fields. Your AI key is encrypted on the phone.</p></li>
+        <li><h3>Open to check</h3><p>The code is public, and GitHub builds every APK from it.</p></li>
+      </ul>
+      <p><a href="https://github.com/sharmadhiraj/giko/blob/main/docs/security.md">How it protects you, and its limits</a></p>
+    </section>
+
+    <section id="compare">
+      <h2>Giko, Skydive, Muse or Gemini?</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Comparison of AI agents"><table>
+        <thead><tr><td></td><th scope="col">Works in</th><th scope="col">Runs on</th><th scope="col">AI</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Giko</th><td class="us">The apps on your phone</td><td class="us">Android 13 or newer, any country</td><td class="us">You choose</td></tr>
+          <tr><th scope="row">Gemini screen automation</th><td>Select apps on your phone</td><td>Select Pixel, Galaxy and Motorola phones, five countries</td><td>Gemini</td></tr>
+          <tr><th scope="row">OpenAI Skydive</th><td>The apps on your computer</td><td>Mac and Windows</td><td>OpenAI</td></tr>
+          <tr><th scope="row">Meta Muse</th><td>A computer in the cloud</td><td>iPhone, Android and web</td><td>Muse Spark</td></tr>
+        </tbody>
+      </table></div>
+      <p class="fine">Checked on 31 December 2026. <a href="https://github.com/sharmadhiraj/giko/blob/main/docs/compare.md">Full comparison</a></p>
+    </section>
+
+    <section id="faq" class="faq">
+      <h2>Questions</h2>
+      <details><summary>Is Giko free?</summary><p>Yes, free and open source. You bring your own AI key. Gemini has a free tier, OpenRouter has free models, and a server of your own costs nothing.</p></details>
+      <details><summary>Does it need root, Shizuku or a computer?</summary><p>No. Giko pairs once with the phone's own Wireless debugging. It does not use an accessibility service either.</p></details>
+      <details><summary>Is it safe?</summary><p>Your task and its screens go only to the AI you chose. Giko asks before it sends, pays, books or deletes, and never types passwords. It has strong rights on your phone, so download it only from its own GitHub page.</p></details>
+      <details><summary>Is there OpenAI Skydive for Android?</summary><p>Not from OpenAI: Skydive works on Mac and Windows. Giko is a separate app that does the same kind of work on an Android phone, with the AI you choose.</p></details>
+      <details><summary>Can I use Meta's Muse with it?</summary><p>Not the Muse app, but its models: Muse Spark is available through OpenRouter, which Giko supports.</p></details>
+      <details><summary>Why is it not on Google Play?</summary><p>Google Play does not allow apps that work in other apps on their own. That is why Android asks before you install it. <a href="https://github.com/sharmadhiraj/giko/blob/main/docs/install.md">How to install</a></p></details>
+    </section>
+
+    <div class="final">
+      <h2>Let your phone do the tapping</h2>
+      <a class="btn" href="https://github.com/sharmadhiraj/giko/releases/latest/download/giko.apk">Download APK</a>
+    </div>
+  </main>
+</div>
+<footer>
+  <div class="wrap">
+    <span>Built by <a href="https://sharmadhiraj.com/">Dhiraj Sharma</a>. Not affiliated with Google, OpenAI, Meta or Anthropic.</span>
+    <nav><a href="https://github.com/sharmadhiraj/giko">GitHub</a><a href="https://github.com/sharmadhiraj/giko/releases">Releases</a><a href="https://github.com/sharmadhiraj/giko/tree/main/docs">Docs</a></nav>
+  </div>
+</footer>
+</body>
+</html>
