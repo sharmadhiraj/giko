@@ -59,6 +59,7 @@ Done on a Galaxy A06 with a small Gemini Flash-Lite model, timed one to four tim
 - [Website](https://giko.sharmadhiraj.com/): overview and download
 - [Source code](https://github.com/sharmadhiraj/giko): README and demo
 - [Install](https://github.com/sharmadhiraj/giko/blob/main/docs/install.md): steps, updates, how to check the APK
+- [Setup video](https://youtu.be/6ucDV3XlGcM): from download to the first task, 37 seconds
 - [Choose your AI](https://github.com/sharmadhiraj/giko/blob/main/docs/ai.md): providers and costs
 - [How it works](https://github.com/sharmadhiraj/giko/blob/main/docs/how-it-works.md): pairing, helper, hidden screen
 - [Security](https://github.com/sharmadhiraj/giko/blob/main/docs/security.md): protections and limits

@@ -1,6 +1,6 @@
 # Install Giko
 
-You need a 64-bit phone with Android 13 or newer, and Wi-Fi for the setup.
+You need a 64-bit phone with Android 13 or newer, and Wi-Fi for the setup. [Watch the setup](https://youtu.be/6ucDV3XlGcM) (37 seconds).
 
 1. [Download giko.apk](https://github.com/sharmadhiraj/giko/releases/latest/download/giko.apk) on the phone and open it. If Android asks, allow your
    browser to install apps.
