@@ -27,6 +27,12 @@ class HiddenScreen : Screen() {
     private val display: VirtualDisplay
     private var lastFrame: Image? = null
     private var shownTask: Int? = null
+    private val power = PhonePower()
+
+    /** Android 13 and newer phones may give the hidden screen its own sleep. A Samsung with Android 16 does not. */
+    private val hasOwnPower by lazy {
+        runCatching { Display::class.java.getMethod("getDisplayGroupId").invoke(display.display) as Int != DEFAULT_GROUP }.getOrDefault(false)
+    }
 
     init {
         val mode = mainDisplay().mode
@@ -44,12 +50,17 @@ class HiddenScreen : Screen() {
         }
     }
 
-    /** The hidden screen falls asleep with the phone. This wakes only the hidden one. */
+    /** The hidden screen falls asleep with the phone. Where Android allows it, only the hidden one wakes up. */
     override fun prepare(touch: Touch) {
-        if (display.display.state == Display.STATE_ON) return
-        touch.key(KeyEvent.KEYCODE_WAKEUP)
+        if (!hasOwnPower) power.stayAwake()
+        if (isOn) return
+        if (hasOwnPower) touch.key(KeyEvent.KEYCODE_WAKEUP) else power.wake()
         SystemClock.sleep(WAKE_MILLIS)
     }
+
+    override fun rest() = power.release()
+
+    private val isOn get() = display.display.state == Display.STATE_ON
 
     override fun show() {
         val task = checkNotNull(topTask()) { "No app is open" }.id
@@ -74,6 +85,7 @@ class HiddenScreen : Screen() {
 
     @Synchronized
     override fun release() {
+        power.release()
         display.release()
         lastFrame?.close()
         lastFrame = null
@@ -101,6 +113,7 @@ class HiddenScreen : Screen() {
     private companion object {
         const val MAX_WIDTH = 1080
         const val WAKE_MILLIS = 400L
+        const val DEFAULT_GROUP = 0
         const val IME_HIDDEN = 2
         const val SUPPORTS_TOUCH = 1 shl 6
         const val DESTROY_CONTENT_ON_REMOVAL = 1 shl 8

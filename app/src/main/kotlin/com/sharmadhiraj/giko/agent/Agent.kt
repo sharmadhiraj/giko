@@ -19,6 +19,7 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -118,6 +121,8 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         } catch (error: Exception) {
             Log.w("Giko", "Task failed", error)
             Outcome(false, "Something went wrong: ${error.message ?: error.javaClass.simpleName}")
+        } finally {
+            withContext(NonCancellable) { withTimeoutOrNull(REST_MILLIS) { runCatching { helper { text("rest") } } } }
         }
         finishWith(outcome)
     }
@@ -345,6 +350,7 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         const val NO = "no"
         private const val MAX_TURNS = 60
         private const val MAX_OPTIONS = 6
+        private const val REST_MILLIS = 1_000L
         private const val NO_ENTER = " Enter was not pressed, because it may send this text. Often the result already shows. To send it, press enter with final true."
         private val SCREEN_TOOLS = setOf("open_app", "open_link", "tap", "press_keys", "type", "scroll", "press", "tap_at", "wait", "hand_over")
         private val WITHOUT_APP = setOf("open_app", "open_link", "ask_user", "finish")

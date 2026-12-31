@@ -45,6 +45,9 @@ abstract class Screen {
     /** Takes the app back after [show]. */
     abstract fun hide()
 
+    /** The task is done, but its app stays open for the person to look at. */
+    open fun rest() = Unit
+
     abstract fun release()
 
     fun start(intent: Intent) {

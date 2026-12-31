@@ -50,4 +50,7 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 
 - Not tried on phones other than a Galaxy A06 (Android 16).
 - After a restart Android keeps the microphone from the name listener until the app is opened once.
+- A hidden screen in display group 0 (Samsung, Android 16) is only on while the phone is: `PhonePower` keeps the phone awake and dimmed
+  during a task, and puts one that slept back to sleep. Switching only the panel off does not last there.
+- The microphone source for calls (noise filter) was tried for the name listener: 12 of 20 calls heard, against 18 of 26 without it.
 - Xiaomi and Oppo guidance (`OneMoreSwitch`) follows Shizuku's guide and is not tried on such a phone.

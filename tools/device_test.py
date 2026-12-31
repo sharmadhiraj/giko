@@ -103,19 +103,20 @@ def test_hand_over():
     check("hand over: main screen as before", main_focus() == before, f"{before} / {main_focus()}")
 
 
-def main_screen_sleeps():
-    dump = helper.adb("shell", "dumpsys activity activities")
-    return "isSleeping=true" in dump[dump.index("Display #0 "):][:600]
+def wakefulness():
+    return re.search(r"mWakefulness=(\w+)", helper.adb("shell", "dumpsys power"))[1]
 
 
 def test_screen_off():
     helper.adb("shell", "input", "keyevent", "223")
-    time.sleep(1.5)
-    check("screen off: phone sleeps", main_screen_sleeps())
+    time.sleep(2)
+    check("screen off: phone sleeps", wakefulness() != "Awake")
     screen = read_until("City", ask("link", uri=f"http://127.0.0.1:{PAGE_PORT}/index.html?off"))
     screen = ask("type", id=element(screen, 'field "City'), text="Pokhara")
     check("screen off: still works", 'field "City" = "Pokhara"' in screen, screen)
-    check("screen off: phone still sleeps", main_screen_sleeps())
+    ask("close")
+    time.sleep(1.5)
+    check("screen off: phone sleeps again afterwards", wakefulness() != "Awake")
 
 
 tests = {"chrome": test_chrome, "native": test_native_app, "handover": test_hand_over, "screenoff": test_screen_off}

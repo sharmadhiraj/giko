@@ -55,6 +55,7 @@ class HelperServer(port: Int, private val token: String, private val build: Stri
         "ping" -> build
         "open" -> phone.open(request.optInt("bridge").takeIf { it > 0 }?.let { Bridge(it, token) }, request.optBoolean("onScreen"))
         "close" -> phone.close()
+        "rest" -> phone.rest()
         "launch" -> phone.launch(request.getString("component"))
         "link" -> phone.openLink(request.getString("uri"))
         "read" -> phone.read()

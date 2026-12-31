@@ -36,6 +36,11 @@ class PhoneControl {
     }
 
     @Synchronized
+    fun rest() {
+        session?.screen?.rest()
+    }
+
+    @Synchronized
     fun close() {
         session?.run {
             reader.disconnect()
