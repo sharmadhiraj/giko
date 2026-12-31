@@ -34,5 +34,6 @@ gh attestation verify giko.apk -R sharmadhiraj/giko    # proves GitHub built it 
 - Without Wi-Fi later on, web pages are read from pictures, which is slower.
 - On some phones, such as Samsung, the screen stays on (dimmed) while a task runs, and goes to sleep again afterwards.
 - Some apps, such as banks, block screens like this one. Giko hands those over to you.
+- In the phone's Settings app, Giko's floating button is hidden while it works. Android hides all floating buttons there.
 - Giko is not on Google Play, which does not allow apps that work in other apps on their own.
 - It was tested on a Samsung Galaxy A06 with Android 16. [Tell us](https://github.com/sharmadhiraj/giko/issues) how it does on yours.
