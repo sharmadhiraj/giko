@@ -15,8 +15,14 @@ class SoundGateTest {
     @Test
     fun `a voice passes with the moment before it and the silence after it`() {
         play(0.001f, 50)
-        assertEquals(5 + 8, play(0.05f, 8))
-        assertEquals(14, play(0.001f, 100))
+        assertEquals(6 + 8, play(0.05f, 8))
+        assertEquals(15, play(0.001f, 100))
+    }
+
+    @Test
+    fun `one click passes nothing`() {
+        play(0.001f, 50)
+        assertEquals(0, play(0.05f, 1) + play(0.001f, 50))
     }
 
     @Test
