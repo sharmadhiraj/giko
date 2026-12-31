@@ -10,3 +10,4 @@ local.properties
 keystore.properties
 keystore/
 __pycache__/
+tools/demo/out/
