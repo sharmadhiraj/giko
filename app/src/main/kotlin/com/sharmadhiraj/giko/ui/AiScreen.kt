@@ -92,7 +92,10 @@ fun AiScreen(saved: AiSettings, savedFor: (Provider) -> AiSettings, onBack: (() 
             label = { Text(if (settings.provider == Provider.OTHER) "API key (if needed)" else "API key") },
             trailingIcon = {
                 if (settings.key.isEmpty()) TextButton({
-                    scope.launch { clipboard.pastedText()?.let { change(settings.copy(key = it)) } }
+                    scope.launch {
+                        val key = clipboard.pastedText()
+                        if (key == null) problem = "Nothing is copied yet." else change(settings.copy(key = key))
+                    }
                 }) { Text("Paste") }
             },
             visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
