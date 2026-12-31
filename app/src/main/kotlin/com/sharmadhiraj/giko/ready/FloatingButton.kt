@@ -1,9 +1,8 @@
 package com.sharmadhiraj.giko.ready
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Point
 import android.graphics.drawable.GradientDrawable
@@ -12,9 +11,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.ProgressBar
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import com.sharmadhiraj.giko.R
@@ -33,12 +32,17 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
         shape = GradientDrawable.OVAL
         orientation = GradientDrawable.Orientation.TL_BR
     }
-    private val spinner = ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(Color.WHITE) }
-    private val view = FrameLayout(context).apply {
+    private val ring = WorkingRing(context, pixels(RING_DP).toFloat())
+    private val face = ImageView(context).apply {
+        setImageResource(R.drawable.ic_giko)
+        setPadding(pixels(FACE_PADDING_DP), pixels(FACE_PADDING_DP), pixels(FACE_PADDING_DP), pixels(FACE_PADDING_DP))
         background = circle
-        addView(ImageView(context).apply { setImageResource(R.drawable.ic_giko) }, FrameLayout.LayoutParams(size * 3 / 5, size * 3 / 5, Gravity.CENTER))
-        addView(spinner, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
     }
+    private val view = FrameLayout(context).apply {
+        addView(ring, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+        addView(face, FrameLayout.LayoutParams(pixels(FACE_DP), pixels(FACE_DP), Gravity.CENTER))
+    }
+    private var slide: ValueAnimator? = null
     private val position = WindowManager.LayoutParams(
         size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT,
@@ -49,6 +53,7 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
     init {
         view.setOnTouchListener(DragOrTap())
         view.setOnClickListener { onTap() }
+        view.isFocusable = false // Android draws a grey square around a focused view after a key press
         show(TaskState())
         windows.addView(view, position)
         returnToSide()
@@ -61,7 +66,7 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
     }
 
     fun show(state: TaskState) {
-        spinner.visibility = if (state.isRunning && state.question == null) View.VISIBLE else View.GONE
+        ring.show(state.isRunning && state.question == null)
         val glow = if (state.question != null) GLOW_ASKS else GLOW
         circle.colors = glow.take(3).map { it.toArgb() }.toIntArray()
         circle.alpha = if (state.task.isEmpty()) IDLE_ALPHA else 255
@@ -84,10 +89,23 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
         val isInTheWay = spot.x in corner[0] - size / 2..corner[0] + size * 3 / 2 && spot.y in corner[1] - size / 2..corner[1] + size * 3 / 2
         if (!isInTheWay) return
         val isLowerHalf = corner[1] > windows.currentWindowMetrics.bounds.height() / 2
-        moveTo(position.x, position.y + if (isLowerHalf) -size * 3 else size * 3)
+        slideTo(position.y + if (isLowerHalf) -size * 3 else size * 3)
     }
 
-    fun remove() = windows.removeView(view)
+    private fun slideTo(y: Int) {
+        slide?.cancel()
+        slide = ValueAnimator.ofInt(position.y, y).apply {
+            duration = SLIDE_MILLIS
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { moveTo(position.x, it.animatedValue as Int) }
+            start()
+        }
+    }
+
+    fun remove() {
+        slide?.cancel()
+        windows.removeView(view)
+    }
 
     private inner class DragOrTap : View.OnTouchListener {
         private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -108,6 +126,7 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
                     fromX = position.x
                     fromY = position.y
                     isDragging = false
+                    slide?.cancel()
                 }
                 MotionEvent.ACTION_MOVE -> {
                     isDragging = isDragging || hypot(movedX, movedY) > slop
@@ -135,8 +154,13 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
 
     private fun pixels(dp: Int) = (dp * context.resources.displayMetrics.density).toInt()
 
-    private companion object {
-        const val SIZE_DP = 48
-        const val IDLE_ALPHA = 190
+    companion object {
+        /** The agent waits this long before it touches the screen. */
+        const val SLIDE_MILLIS = 160L
+        private const val SIZE_DP = 64
+        private const val FACE_DP = 46
+        private const val FACE_PADDING_DP = 9
+        private const val RING_DP = 3
+        private const val IDLE_ALPHA = 190
     }
 }

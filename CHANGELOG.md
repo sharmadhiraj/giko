@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A clear ring turns around the floating button while Giko works, and the button slides aside instead of jumping
+- No more grey square around the button after a key press
 - Show the name of the site instead of "Open" while a link opens
 
 ## 1.0.0 (2026-12-31)

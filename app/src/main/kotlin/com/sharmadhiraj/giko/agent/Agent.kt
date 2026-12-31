@@ -9,6 +9,7 @@ import com.sharmadhiraj.giko.ai.AiSettings
 import com.sharmadhiraj.giko.ai.Chat
 import com.sharmadhiraj.giko.ai.ToolCall
 import com.sharmadhiraj.giko.ai.ToolResult
+import com.sharmadhiraj.giko.ready.FloatingButton
 import com.sharmadhiraj.giko.setup.HelperClient
 import com.sharmadhiraj.giko.setup.HelperRefused
 import com.sharmadhiraj.giko.setup.Phone
@@ -387,7 +388,7 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         private val KEY_NAMES = mapOf('*' to "×", 'x' to "×", '/' to "÷", '-' to "−", '−' to "-")
         private const val MAX_REASON = 120
         private const val UNCOVER_MILLIS = 400L
-        private const val STEP_ASIDE_MILLIS = 100L
+        private const val STEP_ASIDE_MILLIS = FloatingButton.SLIDE_MILLIS + 40
         private const val PICTURE_HEIGHT = 1_200
         private const val PREVIEW_HEIGHT = 640
         private const val SAID_NO = "The person said no. Do not do this step. Ask them what they want instead, or finish."
