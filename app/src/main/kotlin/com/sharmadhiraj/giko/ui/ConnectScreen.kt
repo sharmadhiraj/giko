@@ -96,7 +96,7 @@ private fun Context.openWirelessDebugging() {
     val tile = ComponentName(SETTINGS_APP, "$SETTINGS_APP.development.qstile.DevelopmentTiles\$WirelessDebugging")
     val page = Intent(TileService.ACTION_QS_TILE_PREFERENCES).setPackage(SETTINGS_APP).putExtra(Intent.EXTRA_COMPONENT_NAME, tile)
     val list = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
-    runCatching { open(page) }.onFailure { open(list) }
+    if (packageManager.resolveActivity(page, 0) != null) open(page) else open(list)
 }
 
 private fun Context.openNotificationSettings() =
@@ -104,4 +104,8 @@ private fun Context.openNotificationSettings() =
 
 private const val SETTINGS_APP = "com.android.settings"
 
-private fun Context.open(intent: Intent) = startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+/** Not every phone has every settings page. */
+private fun Context.open(intent: Intent) {
+    runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}

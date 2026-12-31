@@ -75,7 +75,7 @@ class PairingService : Service() {
         val reply = PendingIntent.getService(
             this, 0, Intent(this, PairingService::class.java), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val action = Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_agent), "Enter code", reply)
+        val action = Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_giko), "Enter code", reply)
             .addRemoteInput(input).build()
         show("Pairing code", text, action)
     }

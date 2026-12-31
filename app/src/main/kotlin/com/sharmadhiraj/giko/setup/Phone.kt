@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.edit
 import com.sharmadhiraj.giko.BuildConfig
+import com.sharmadhiraj.giko.MainActivity
 import io.github.muntashirakon.adb.AdbPairingRequiredException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -72,8 +73,9 @@ class Phone(private val context: Context) {
     }
 
     /** Brings the app back to the front after the person typed the code over the system settings. */
-    fun returnToApp() {
-        runCatching { adb.run("am start -n ${context.packageName}/.MainActivity") }
+    suspend fun returnToApp() = withContext(Dispatchers.IO) {
+        runCatching { adb.run("cmd statusbar collapse; am start -n ${context.packageName}/${MainActivity::class.java.name}") }
+            .onFailure { Log.w(TAG, "Could not return to the app", it) }
     }
 
     /** The token changes with every helper, and the bridge has to know the current one. */
