@@ -29,7 +29,7 @@ object Notifications {
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
         )
-        return Notification.Builder(context, channel).setSmallIcon(R.drawable.ic_agent).setContentTitle(title).setContentText(text)
+        return Notification.Builder(context, channel).setSmallIcon(R.drawable.ic_giko).setContentTitle(title).setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open).setOngoing(true)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
     }

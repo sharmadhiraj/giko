@@ -82,7 +82,7 @@ private fun SpeakArea(answersToName: Boolean, onSpeak: () -> Unit, modifier: Mod
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (orbSize >= SMALLEST_ORB) {
             Orb(
-                orbSize, R.drawable.ic_mic,
+                orbSize, null,
                 Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onSpeak).semantics { contentDescription = "Tap and speak" },
             )
         }

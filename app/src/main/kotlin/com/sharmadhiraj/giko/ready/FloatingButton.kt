@@ -37,7 +37,7 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
     private val spinner = ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(Color.WHITE) }
     private val view = FrameLayout(context).apply {
         background = circle
-        addView(ImageView(context).apply { setImageResource(R.drawable.ic_agent) }, FrameLayout.LayoutParams(size / 2, size / 2, Gravity.CENTER))
+        addView(ImageView(context).apply { setImageResource(R.drawable.ic_giko) }, FrameLayout.LayoutParams(size * 3 / 5, size * 3 / 5, Gravity.CENTER))
         addView(spinner, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
     }
     private val position = WindowManager.LayoutParams(
