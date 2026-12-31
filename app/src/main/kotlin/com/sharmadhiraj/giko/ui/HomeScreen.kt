@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -79,6 +80,7 @@ fun HomeScreen(phone: PhoneState, place: WorkPlace, favourites: List<String>, an
 @Composable
 private fun SpeakArea(answersToName: Boolean, onSpeak: () -> Unit, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     val orbSize = minOf(maxHeight * 0.55f, 220.dp)
+    val hasRoomForHint = maxHeight >= ROOM_FOR_HINT * LocalDensity.current.fontScale
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (orbSize >= SMALLEST_ORB) {
             Orb(
@@ -87,7 +89,7 @@ private fun SpeakArea(answersToName: Boolean, onSpeak: () -> Unit, modifier: Mod
             )
         }
         Text("What should I do?", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-        if (orbSize >= SMALLEST_ORB) Text(
+        if (hasRoomForHint) Text(
             if (answersToName) "Say \"$CALL\", tap, or type below" else "Tap and speak, or type below", Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
     }
@@ -127,3 +129,4 @@ private fun PhoneStatus(phone: PhoneState, onReconnect: () -> Unit) {
 
 private const val MAX_CHIPS = 6
 private val SMALLEST_ORB = 72.dp
+private val ROOM_FOR_HINT = 220.dp

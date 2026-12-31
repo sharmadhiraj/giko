@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -163,8 +164,8 @@ private fun LivePicture(agent: Agent, modifier: Modifier) {
     val shape = RoundedCornerShape(28.dp)
     val shown = picture
     val phoneShape = remember(shown == null) { shown?.let { it.width / it.height.toFloat() } ?: USUAL_PHONE_SHAPE }
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        if (maxHeight < SMALLEST_PICTURE) Orb(maxHeight, null, isLively = true) else Box(
             Modifier.fillMaxHeight().aspectRatio(phoneShape, matchHeightConstraintsFirst = true).clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow).border(3.dp, Brush.sweepGradient(GLOW), shape),
             contentAlignment = Alignment.Center,
@@ -175,5 +176,6 @@ private fun LivePicture(agent: Agent, modifier: Modifier) {
 }
 
 private val ORB_SIZE = 120.dp
+private val SMALLEST_PICTURE = 180.dp
 private const val USUAL_PHONE_SHAPE = 0.45f
 private const val PICTURE_EVERY_MILLIS = 1_000L
