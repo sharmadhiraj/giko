@@ -26,14 +26,17 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 - On the person's own screen the agent pauses while this app covers it, and the floating button steps aside.
 - One listener for the microphone at a time (`Microphone`): a page that listens makes the name listener let go, or Android gives the page silence.
 - Speech recognition mishears single words. Give it the expected ones and look at all its guesses. A no counts anywhere, a yes only near the top.
+- In a noisy room single words often stay unheard (error 7). Free form, no expected words and an own recording were tried: none was better.
 - `NameSpotter` settings were measured with 10 voices and two hours of real speech: measure again before changing them. Without "Hey" it wakes
   up by mistake about 6 times an hour.
 - Clear Android's copy of the screen before every read (`forgetOldScreen`). Without it, Compose apps such as the Play Store show their old text forever.
+- After opening an app its task is on top before its window: `readOnceLoaded(oldApp)` waits until the old app is no longer what is read.
 - After a tap the screen may answer late: `reaction()` waits a little longer before it says that nothing changed.
 - An app name must fit with all its words (`InstalledApps.named`). "Acme test" once opened "ACME": a similar app is worse than one more question.
 - Flutter apps wrap a field in a labelled frame that is a field too. The frame is left out and gives its label to the real field.
 - Enter is only pressed by itself in search fields. Elsewhere the AI is told that it was not pressed, and a real send needs the person's yes.
 - Only one `UiAutomation` exists on a phone: `uiautomator dump` fails while a task is open.
+- What a provider costs (`Provider.cost`, README, `llms.txt`) comes from its own pricing page. Check there before changing it, checked 2026-12-31.
 - `targetSdk` stays at 36 until the newer limits are checked.
 - `ai.key` in `local.properties` gives debug builds a default key. Release builds never contain one.
 
@@ -44,6 +47,7 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 - `tools/loop_test.py [openai|claude] [names]`: the whole agent against a scripted AI (`fake_ai.py`), costs nothing. Run the names in groups, one run
   may take 90 seconds. It puts the saved AI settings back at the end.
 - `adb shell am broadcast -n com.sharmadhiraj.giko/.TestReceiver --es do hear`: plays the raw 16 kHz sounds in `files/calls` to the name spotter.
+- `tools/demo.py demo.mp4`: records the task of the README demo with the scripted AI.
 - `tools/agent_test.py "<task>" [--screen] [--spoken] [--calls]`: one task with the real AI.
 
 ## Open

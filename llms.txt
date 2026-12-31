@@ -1,0 +1,46 @@
+# Giko
+
+> Android app that does tasks in your other apps from one typed or spoken request, with your own AI key: it opens them, taps, types, reads and reports the result.
+
+## When to use
+
+- Use it when someone wants an AI agent that operates an Android phone by itself (open apps, fill fields, change settings, look something up) without root, a computer, Shizuku or an accessibility service.
+- Use it when the agent must work in the background: tasks run on a hidden screen while the phone stays usable.
+- Use it when hands are busy (cooking, carrying something), when a setting is hard to find, when one request needs several apps, or when tapping small buttons is hard: speaking is enough.
+- Not for: iPhone, Android 12 or older, 32-bit phones, controlling a phone from a computer, or tasks that must run with no person around (sending, paying and deleting wait for a yes).
+
+## Facts
+
+- Version 0.1.0, MIT license, Kotlin and Jetpack Compose, Android 13 (API 33) or newer, arm64 only. Not on Google Play.
+- AI providers: Gemini, OpenRouter, OpenAI, Claude, and any OpenAI-compatible server such as Ollama. The person brings the key. It is stored encrypted on the phone.
+- Free ways to use it: the Gemini API free tier (no card, limits per minute and day, Google may use the content), OpenRouter models ending in ":free" (daily limit), or a local server.
+- No server of its own, no account, no analytics, no ads. The task and the screens it works on go only to the chosen AI.
+- Input by text, by voice, or hands-free with "Hey Giko", which is recognised on the phone. Spoken tasks get spoken answers.
+- Asks before sending, paying, booking and deleting. Never types passwords.
+- Remembers steps that worked, on the phone, so similar tasks get faster.
+- Tested on a Samsung Galaxy A06 with Android 16.
+
+## How it works
+
+1. Pairs once with the phone's own Wireless debugging. No cable or computer.
+2. Starts a helper process with adb shell rights, on the phone, reachable only from the phone itself.
+3. The helper opens apps on a virtual display (or the real screen), reads them as text through UiAutomation and injects touches. Chrome pages are read through DevTools.
+4. The AI gets that text, or a picture when text is not enough, and picks the next step until the task is done.
+
+## Install
+
+Build with `./gradlew assembleDebug`, install the APK, pair as the app shows, then choose an AI and paste a key.
+
+## Example tasks
+
+Done on a Galaxy A06 with a small Gemini Flash-Lite model, each timed once:
+
+- "How long is the drive from Kathmandu to Pokhara?": 14 seconds.
+- "Turn on dark mode, then split a bill of 4960 between 4 people": 16 seconds, two apps.
+- "Make the text on my phone one step bigger": 25 seconds.
+
+## Links
+
+- [README](https://github.com/sharmadhiraj/giko#readme): demo, install, costs, limits
+- [CLAUDE.md](https://github.com/sharmadhiraj/giko/blob/main/CLAUDE.md): code map, rules and lessons for contributors and coding agents
+- [Changelog](https://github.com/sharmadhiraj/giko/blob/main/CHANGELOG.md): versions
