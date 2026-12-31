@@ -71,7 +71,7 @@ class AskActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as App
-        if (app.phone.state.value == PhoneState.NOT_PAIRED || !app.aiSettings.load().isComplete) {
+        if (app.phone.state.value in setOf(PhoneState.NOT_PAIRED, PhoneState.RESTRICTED) || !app.aiSettings.load().isComplete) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
             return
@@ -148,7 +148,8 @@ private fun Sheet(app: App, calls: Int, onClose: () -> Unit) {
 private fun AskForTask(app: App, calls: Int, onClose: () -> Unit, onStart: (String, Boolean) -> Unit) {
     var text by remember { mutableStateOf("") }
     var isTyping by remember { mutableStateOf(false) }
-    val ear = rememberEar { words, problem ->
+    val ear = rememberEar { guesses, problem ->
+        val words = guesses.firstOrNull()
         when {
             words != null -> onStart(words, true)
             calls > 0 -> {
@@ -195,10 +196,10 @@ private fun CurrentTask(app: App, state: TaskState, calls: Int, onClose: () -> U
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val outcome = state.outcome
-    Text(state.task, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    TaskTitle(state.task, MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.onSurfaceVariant)
     when {
         outcome != null -> {
-            Orb(ORB_SIZE, if (outcome.isDone) R.drawable.ic_done else R.drawable.ic_question, colors = if (outcome.isDone) GLOW_DONE else GLOW_FAILED)
+            Orb(ORB_SIZE, if (outcome.isDone) R.drawable.ic_done else R.drawable.ic_question, colors = if (outcome.isDone) GLOW else GLOW_FAILED)
             Text(outcome.text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SideButton("Open the app", Modifier.weight(1f)) {
@@ -224,7 +225,7 @@ private fun CurrentTask(app: App, state: TaskState, calls: Int, onClose: () -> U
             Orb(ORB_SIZE, null, isLively = true)
             Text(state.status, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
             if (calls > 0) VoiceAnswer(
-                app.voice, calls, isHandsFree = true, askAgain = "I am still working. Say stop, or continue.", understand = ::yesOrNo, beforeListening = {},
+                app.voice, calls, isHandsFree = true, askAgain = "I am still working. Say stop, or continue.", expected = listOf("stop", "continue", "cancel"), understand = ::yesOrNo, beforeListening = {},
             ) { answer ->
                 if (answer == Agent.NO) AgentService.stop(context)
                 onClose()

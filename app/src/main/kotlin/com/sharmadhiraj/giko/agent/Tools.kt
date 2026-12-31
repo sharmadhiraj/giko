@@ -20,6 +20,7 @@ How to work:
 - Links open many apps right at the place you need. Directions: https://www.google.com/maps/dir/?api=1&origin=A&destination=B. A place: https://www.google.com/maps/search/?api=1&query=Q. Videos: https://www.youtube.com/results?search_query=Q. Apps to install: market://search?q=Q.
 - To find facts on a web page use read_page, not scrolling.
 - Before you finish, check that the screen really shows what you meant to enter or change. If not, correct it. The answer comes from the screen, not from your own memory or arithmetic.
+- Never tap an advertisement or a sponsored result. Close or scroll past it.
 - When something fails twice, try another way. Never repeat the same failing step.
 - Never guess facts about the person: names, numbers, addresses, dates, amounts. Use what the task and the screens say, or ask_user.
 - For passwords, PINs, fingerprints and card details use hand_over. The person does that part.
@@ -43,7 +44,7 @@ private val label get() = field("string", "Its label exactly as on the screen, e
 private val final get() = field("boolean", "True when this step sends, pays, buys, books, posts, deletes or cannot be undone")
 
 val TOOLS = listOf(
-    tool("open_app", "Open an installed app by its name.", "name" to field("string", "App name as shown on the phone")),
+    tool("open_app", "Open an installed app by its name.", "name" to field("string", "App name with every word the person used, such as test, beta, lite or business. Or its package name")),
     tool("open_link", "Open a web address or an app link (https, geo, tel, sms, mailto, whatsapp).", "url" to field("string", "The full link")),
     tool(
         "tap", "Tap one element, or several in a row when you already know them.",
@@ -56,7 +57,7 @@ val TOOLS = listOf(
     ),
     tool(
         "type", "Replace the text of a field.", "id" to id, "label" to label, "text" to field("string", "The text"),
-        "enter" to field("boolean", "True to press enter afterwards, for example to search"), "final" to final, optional = setOf("enter", "final"),
+        "enter" to field("boolean", "True to press enter afterwards, only to search or to send. Not when the result shows by itself"), "final" to final, optional = setOf("enter", "final"),
     ),
     tool(
         "scroll", "Scroll to see more.", "direction" to field("string", "down or up").put("enum", JSONArray(listOf("down", "up"))),
@@ -77,7 +78,10 @@ val TOOLS = listOf(
         "what" to field("string", "What is at this spot"), "final" to final, optional = setOf("final"),
     ),
     tool("wait", "Wait for something slow, then read the screen again.", "seconds" to field("integer", "1 to 20")),
-    tool("ask_user", "Ask the person something only they know, such as a code they received.", "question" to field("string", "One short question")),
+    tool("ask_user", "Ask the person something only they know, such as a code they received.", "question" to field("string", "One short question"),
+        "options" to field("array", "2 to 6 short answers to pick from, whenever you can name them. The person may still answer something else.").put("items", field("string", "A short answer")),
+        optional = setOf("options"),
+    ),
     tool(
         "hand_over", "Show the app on the person's screen so they can do one step themselves, such as signing in.",
         "what" to field("string", "What they should do, in one short sentence"),

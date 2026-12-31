@@ -85,6 +85,8 @@ def test_picture(ai, run):
 def test_question(ai, run):
     outcome, _, _ = run(lambda talk: talk.last() if talk.turn else [("ask_user", {"question": "Which city?"})], "Pokhara शहर")
     check("asks the person and gets the answer", "Pokhara शहर" in outcome, outcome)
+    outcome, _, _ = run(lambda talk: talk.last() if talk.turn else [("ask_user", {"question": "Which one?", "options": ["mail", "Work mail"]})], "Work mail")
+    check("asks with options to pick from", "Work mail" in outcome, outcome)
 
 
 def test_mistakes(ai, run):
@@ -203,12 +205,12 @@ def test_opening(ai, run):
     def script(talk):
         if talk.turn == 0:
             return [("open_app", {"name": "Calculator"}), ("press_keys", {"keys": "880/16="})]
-        answers.append('"55 ' in talk.last())
+        answers.append(next((line for line in talk.last().splitlines() if "field" in line), talk.last()[:200]))
         return "Ok"
     for screen in ("off", "off", "off", "on", "on"):
         agent_test.shell("am force-stop com.sec.android.app.popupcalculator")
         run(script, None, screen=screen)
-    check("presses the right keys while an app still opens", answers == [True] * 5, answers)
+    check("presses the right keys while an app still opens", all('"55 ' in a for a in answers) and len(answers) == 5, answers)
 
 
 TESTS = {name.removeprefix("test_"): test for name, test in list(globals().items()) if name.startswith("test_")}

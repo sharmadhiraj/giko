@@ -6,6 +6,7 @@ tools/agent_test.py "<task>" [--limit 60] [--yes | --no] [--model name] [--scree
 import argparse
 import shlex
 import subprocess
+import threading
 import time
 
 APP = "com.sharmadhiraj.giko"
@@ -30,7 +31,8 @@ def run(task, limit, answer, model=None, screen="off", spoken="off", show_calls=
     shell("logcat -c")
     log = subprocess.Popen(["adb", "logcat", "-v", "raw", "-s", "GikoTest:" + ("D" if show_calls else "I")], stdout=subprocess.PIPE, text=True)
     started = time.time()
-    timer = subprocess.Popen(["sh", "-c", f"sleep {limit}; kill {log.pid}"])
+    timer = threading.Timer(limit, log.kill)
+    timer.start()
     questions = []
     said.clear()
     is_over = False
@@ -40,7 +42,7 @@ def run(task, limit, answer, model=None, screen="off", spoken="off", show_calls=
         line = line.strip()
         if not line or line.startswith("-----"):
             continue
-        print(f"  {time.time() - started:5.1f}s {line[:300]}", flush=True)
+        print(f"  {time.time() - started:5.1f}s {line[:600]}", flush=True)
         if line.startswith("SAID"):
             said.append(line.removeprefix("SAID "))
             if is_over and said[-1] in outcome:
@@ -57,7 +59,7 @@ def run(task, limit, answer, model=None, screen="off", spoken="off", show_calls=
             if spoken == "off":
                 break
     log.kill()
-    timer.kill()
+    timer.cancel()
     return outcome, time.time() - started, questions
 
 

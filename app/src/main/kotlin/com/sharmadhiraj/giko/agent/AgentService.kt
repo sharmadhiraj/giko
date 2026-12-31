@@ -114,6 +114,7 @@ class AgentService : Service() {
             }
             QuestionKind.HAND_OVER -> notification.addAction(action("Done", answerCommand(Agent.YES, 4)))
             QuestionKind.TEXT -> {
+                question.options.takeIf { it.size <= MAX_ACTIONS }?.forEachIndexed { index, option -> notification.addAction(action(option, answerCommand(option, FIRST_OPTION + index))) }
                 val input = RemoteInput.Builder(ANSWER).setLabel("Your answer").build()
                 val reply = PendingIntent.getService(
                     this, 5, Intent(this, AgentService::class.java).setAction(ANSWER),
@@ -147,6 +148,8 @@ class AgentService : Service() {
         private const val START = "start"
         private const val STOP = "stop"
         private const val ANSWER = "answer"
+        private const val MAX_ACTIONS = 2
+        private const val FIRST_OPTION = 10
         private const val MAX_TASK_MILLIS = 60 * 60_000L
 
         fun start(context: Context) {

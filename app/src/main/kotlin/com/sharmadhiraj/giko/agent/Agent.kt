@@ -12,6 +12,7 @@ import com.sharmadhiraj.giko.ai.ToolResult
 import com.sharmadhiraj.giko.setup.HelperClient
 import com.sharmadhiraj.giko.setup.HelperRefused
 import com.sharmadhiraj.giko.setup.Phone
+import com.sharmadhiraj.giko.setup.PhoneState
 import java.io.IOException
 import java.time.LocalDate
 import kotlin.concurrent.thread
@@ -32,7 +33,10 @@ import org.json.JSONObject
 
 enum class QuestionKind { YES_OR_NO, TEXT, HAND_OVER }
 
-class Question(val kind: QuestionKind, val text: String)
+/** [options] are likely answers to pick from. Any other answer is still possible. */
+class Question(val kind: QuestionKind, val text: String, val options: List<String> = emptyList()) {
+    val spoken get() = if (options.isEmpty()) text else "$text ${options.dropLast(1).joinToString(", ")} or ${options.last()}?"
+}
 
 class Outcome(val isDone: Boolean, val text: String)
 
@@ -62,6 +66,7 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
     private var answer = CompletableDeferred<String>()
     private var chat: Chat? = null
     private var screenText = ScreenText()
+    private var note = ""
     private var lastField = JSONObject()
     private var hasOpenedApp = false
     private var lastTaps = emptyList<String>()
@@ -124,7 +129,7 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         showActivity("Getting the phone ready")
         if (task.isSpoken) current.update { it.copy(news = "On it.") }
         if (!phone.connect()) return Outcome(
-            false, if (phone.hasWifi) "Android did not let me connect. Open Wireless debugging once, allow it on this Wi-Fi, and try again." else "Connect to Wi-Fi once, then try again.",
+            false, if (phone.state.value == PhoneState.RESTRICTED) "Your phone needs one more switch. Open Giko to see which." else if (phone.hasWifi) "Android did not let me connect. Open Wireless debugging once, allow it on this Wi-Fi, and try again." else "Connect to Wi-Fi once, then try again.",
         )
         val size = helper { text("open", "bridge" to phone.browserPort, "onScreen" to task.isOnScreen) }.split("x").map(String::toInt)
         screenSize = Point(size[0], size[1])
@@ -169,10 +174,11 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
             showActivity("Looking at the screen")
             ToolResult(call.id, "The screen as a picture.", runInterruptible(Dispatchers.IO) { phone.helper.picture(PICTURE_HEIGHT) })
         } else {
+            note = ""
             val answer = perform(call.name, input)
             val done = if (call.name == "tap") "Tapped ${lastTaps.joinToString(", ")}." else "Done."
             val screen = if (isLast) "\n" + screenText.next(answer) else ""
-            ToolResult(call.id, if (call.name !in SCREEN_TOOLS || answer == SAID_NO) answer else done + screen)
+            ToolResult(call.id, if (call.name !in SCREEN_TOOLS || answer == SAID_NO) answer else done + note + screen)
         }
     } catch (error: HelperRefused) {
         ToolResult(call.id, error.message.orEmpty(), failed = true)
@@ -206,14 +212,13 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
             delay(input.getInt("seconds").coerceIn(1, 20) * 1_000L)
             helper { text("read") }
         }
-        "ask_user" -> "The person answered: ${ask(QuestionKind.TEXT, input.getString("question"))}"
+        "ask_user" -> "The person answered: ${ask(QuestionKind.TEXT, input.getString("question"), optionsOf(input.optJSONArray("options")))}"
         "hand_over" -> handOver(input.getString("what"))
         else -> throw IllegalArgumentException("There is no tool called $name")
     }
 
     private suspend fun openApp(name: String): String {
-        val installed = apps.all()
-        val app = requireNotNull(installed.findByName(name)) { "No app called $name. Installed: ${installed.joinToString(", ") { it.name }}" }
+        val app = apps.all().named(name)
         return openScreen(app.name) { text("launch", "component" to app.component) }
     }
 
@@ -279,11 +284,18 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         lastField = field
         showActivity("Typing \"${text.take(40)}\"")
         val typed = touch(field.getInt("x"), field.getInt("y")) { text("type", "id" to field.getInt("id"), "text" to text) }
-        return if (thenEnter) press("enter", isFinal, "Send \"${text.take(200)}\"?") else typed
+        if (!thenEnter) return typed
+        if (!isFinal && enterMaySend()) {
+            note = NO_ENTER
+            return typed
+        }
+        return press("enter", isFinal, "Send \"${text.take(200)}\"?")
     }
 
+    private fun enterMaySend() = Guard.enterMaySend(lastField.optString("line"), lastField.optString("label"))
+
     private suspend fun press(key: String, isFinal: Boolean, question: String = "Press enter to send this?"): String {
-        val needsYes = if (key == "enter") Guard.enterNeedsYes(lastField.optString("line"), lastField.optString("label"), isFinal) else isFinal
+        val needsYes = isFinal || key == "enter" && enterMaySend()
         if (needsYes && !isAllowed(question)) return SAID_NO
         showActivity(if (key == "back") "Going back" else "Pressing enter")
         waitUntilUncovered()
@@ -299,9 +311,12 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
 
     private suspend fun isAllowed(question: String) = ask(QuestionKind.YES_OR_NO, question) == YES
 
-    private suspend fun ask(kind: QuestionKind, text: String): String {
+    private fun optionsOf(list: JSONArray?): List<String> =
+        (0 until (list?.length() ?: 0)).map { list!!.optString(it).asSentence() }.filter(String::isNotBlank).distinct().take(MAX_OPTIONS).takeIf { it.size > 1 }.orEmpty()
+
+    private suspend fun ask(kind: QuestionKind, text: String, options: List<String> = emptyList()): String {
         answer = CompletableDeferred()
-        current.update { it.copy(question = Question(kind, text.asSentence())) }
+        current.update { it.copy(question = Question(kind, text.asSentence(), options)) }
         return answer.await().also { current.update { state -> state.copy(question = null) } }
     }
 
@@ -329,6 +344,8 @@ class Agent(private val phone: Phone, private val apps: InstalledApps, private v
         const val YES = "yes"
         const val NO = "no"
         private const val MAX_TURNS = 60
+        private const val MAX_OPTIONS = 6
+        private const val NO_ENTER = " Enter was not pressed, because it may send this text. Often the result already shows. To send it, press enter with final true."
         private val SCREEN_TOOLS = setOf("open_app", "open_link", "tap", "press_keys", "type", "scroll", "press", "tap_at", "wait", "hand_over")
         private val WITHOUT_APP = setOf("open_app", "open_link", "ask_user", "finish")
         private val KEY_NAMES = mapOf('*' to "×", 'x' to "×", '/' to "÷", '-' to "−", '−' to "-")

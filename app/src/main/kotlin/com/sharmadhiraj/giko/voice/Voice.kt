@@ -79,7 +79,7 @@ class Voice(private val context: Context) : UtteranceProgressListener() {
     private fun TaskState.toSay(): String = when {
         !isSpoken -> ""
         outcome != null -> outcome.text
-        question != null -> if (question.kind == QuestionKind.HAND_OVER) "Your turn. ${question.text}${if (ReadyService.answersToName(context)) " Then call me and say done." else ""}" else question.text
+        question != null -> if (question.kind == QuestionKind.HAND_OVER) "Your turn. ${question.text}${if (ReadyService.answersToName(context)) " Then call me and say done." else ""}" else question.spoken
         else -> news
     }
 

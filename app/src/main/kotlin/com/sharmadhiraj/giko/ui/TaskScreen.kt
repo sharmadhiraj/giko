@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -23,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +53,7 @@ import com.sharmadhiraj.giko.agent.Outcome
 import com.sharmadhiraj.giko.agent.Question
 import com.sharmadhiraj.giko.agent.QuestionKind
 import com.sharmadhiraj.giko.agent.TaskState
+import com.sharmadhiraj.giko.agent.pickOption
 import com.sharmadhiraj.giko.agent.yesOrNo
 import com.sharmadhiraj.giko.voice.Voice
 import kotlinx.coroutines.delay
@@ -61,7 +64,7 @@ fun TaskScreen(agent: Agent, voice: Voice, state: TaskState, onStop: () -> Unit)
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = MAX_WIDTH).fillMaxSize().padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
-            Text(state.task, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            TaskTitle(state.task)
             if (state.outcome != null) {
                 Result(state.outcome, Modifier.weight(1f))
                 MainButton("New task") { scope.launch { agent.clear() } }
@@ -87,7 +90,7 @@ fun TaskScreen(agent: Agent, voice: Voice, state: TaskState, onStop: () -> Unit)
 private fun Result(outcome: Outcome, modifier: Modifier) = Column(
     modifier.fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
 ) {
-    if (outcome.isDone) Orb(ORB_SIZE, R.drawable.ic_done, colors = GLOW_DONE) else Orb(ORB_SIZE, R.drawable.ic_question, colors = GLOW_FAILED)
+    if (outcome.isDone) Orb(ORB_SIZE, R.drawable.ic_done) else Orb(ORB_SIZE, R.drawable.ic_question, colors = GLOW_FAILED)
     SelectionContainer { Text(outcome.text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
 }
 
@@ -97,18 +100,28 @@ fun QuestionForm(question: Question, voice: Voice, isSpoken: Boolean, calls: Int
     Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
 ) {
     var text by remember(question) { mutableStateOf("") }
+    var isTyping by remember(question) { mutableStateOf(false) }
     Text(question.text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     VoiceAnswer(
         voice, question to calls, isHandsFree = calls > 0 || isSpoken && question.kind != QuestionKind.HAND_OVER,
-        askAgain = if (question.kind == QuestionKind.TEXT) "I did not hear an answer. Please say it again." else "Sorry, was that a yes or a no?",
-        understand = { words ->
+        askAgain = when (question.kind) {
+            QuestionKind.TEXT -> "I did not hear an answer. Please say it again."
+            QuestionKind.YES_OR_NO -> "Sorry, was that a yes or a no?"
+            QuestionKind.HAND_OVER -> "Say done when you are finished."
+        },
+        expected = when (question.kind) {
+            QuestionKind.TEXT -> question.options
+            QuestionKind.YES_OR_NO -> listOf("yes", "no", "okay", "cancel")
+            QuestionKind.HAND_OVER -> listOf("done", "finished", "ready")
+        },
+        understand = { guesses ->
             when (question.kind) {
-                QuestionKind.TEXT -> words
-                QuestionKind.YES_OR_NO -> yesOrNo(words)
-                QuestionKind.HAND_OVER -> yesOrNo(words)?.takeIf { it == Agent.YES }
+                QuestionKind.TEXT -> pickOption(guesses, question.options) ?: guesses.firstOrNull()
+                QuestionKind.YES_OR_NO -> yesOrNo(guesses)
+                QuestionKind.HAND_OVER -> yesOrNo(guesses)?.takeIf { it == Agent.YES }
             }
         },
-        beforeListening = { if (calls == 0) voice.awaitSaid(question.text) }, onAnswer,
+        beforeListening = { if (calls == 0) voice.awaitSaid(question.spoken) }, onAnswer,
     )
     when (question.kind) {
         QuestionKind.YES_OR_NO -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -116,11 +129,19 @@ fun QuestionForm(question: Question, voice: Voice, isSpoken: Boolean, calls: Int
             MainButton("Yes", Modifier.weight(1f)) { onAnswer(Agent.YES) }
         }
         QuestionKind.HAND_OVER -> MainButton("I am finished") { onAnswer(Agent.YES) }
-        QuestionKind.TEXT -> {
+        QuestionKind.TEXT -> if (question.options.isNotEmpty() && !isTyping) Options(question.options, onAnswer) { isTyping = true } else {
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, label = { Text("Your answer") })
             MainButton("Answer", enabled = text.isNotBlank()) { onAnswer(text) }
         }
     }
+}
+
+@Composable
+private fun Options(options: List<String>, onAnswer: (String) -> Unit, onOther: () -> Unit) = Column(
+    Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
+) {
+    options.forEach { option -> SideButton(option, maxLines = 3) { onAnswer(option) } }
+    TextButton(onOther) { Text("Something else") }
 }
 
 @Composable
