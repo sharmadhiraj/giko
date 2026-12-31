@@ -1,0 +1,100 @@
+package com.sharmadhiraj.giko.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
+import com.sharmadhiraj.giko.App
+import com.sharmadhiraj.giko.BuildConfig
+import com.sharmadhiraj.giko.ai.AiSettings
+import com.sharmadhiraj.giko.ready.ReadyService
+import com.sharmadhiraj.giko.voice.CALL
+
+@Composable
+fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var hasButton by rememberSaveable { mutableStateOf(ReadyService.hasButton(context)) }
+    var answersToName by rememberSaveable { mutableStateOf(ReadyService.answersToName(context)) }
+    val setAnswersToName = { isOn: Boolean ->
+        answersToName = isOn
+        ReadyService.setAnswersToName(context, isOn)
+    }
+    val askForMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) setAnswersToName(true) }
+    var isLearning by remember { mutableStateOf(app.isLearning) }
+    var learned by remember { mutableIntStateOf(app.lessons.size) }
+    BackHandler(onBack = onBack)
+    Screen("Settings", onBack = onBack) {
+        SettingRow("AI", "${ai.provider.title}, ${ai.model}", onClick = onEditAi)
+        SwitchRow("Floating button", "Ask from any app with one tap", hasButton) {
+            hasButton = it
+            ReadyService.setButton(context, it)
+        }
+        SwitchRow("Answer to \"$CALL\"", "Hands-free while the phone is unlocked. The microphone stays on, and needs more battery.", answersToName) { isOn ->
+            val isAllowed = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            if (isOn && !isAllowed) askForMicrophone.launch(Manifest.permission.RECORD_AUDIO) else setAnswersToName(isOn)
+        }
+        SwitchRow("Learn from my tasks", "Similar tasks get faster. Kept only on this phone.", isLearning) {
+            isLearning = it
+            app.isLearning = it
+        }
+        if (learned > 0) {
+            SettingRow("Forget what it learned", if (learned == 1) "1 task" else "$learned tasks", onClick = {
+                app.lessons.forget()
+                learned = 0
+            })
+        }
+        Text(
+            "Version ${BuildConfig.VERSION_NAME}. Your tasks and the screens it works on go only to the AI you chose.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, detail: String, isOn: Boolean, onChange: (Boolean) -> Unit) = SettingRow(
+    title, detail,
+    Modifier.semantics {
+        role = Role.Switch
+        toggleableState = ToggleableState(isOn)
+    },
+    onClick = { onChange(!isOn) },
+) { Switch(isOn, onCheckedChange = null) }
+
+@Composable
+private fun SettingRow(title: String, detail: String, modifier: Modifier = Modifier, onClick: () -> Unit, end: @Composable () -> Unit = {}) =
+    Surface(onClick, modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+            Box(Modifier.padding(start = 12.dp)) { end() }
+        }
+    }
