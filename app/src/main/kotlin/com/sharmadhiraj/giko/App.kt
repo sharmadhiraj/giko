@@ -46,6 +46,10 @@ class App : Application() {
         AgentService.start(this)
     }
 
+    fun sayAloud(text: String) {
+        scope.launch { voice.say(text) }
+    }
+
     /** Outlives the sheet that asks for it. */
     fun closeTask() {
         scope.launch { agent.clear() }

@@ -14,10 +14,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 /** Listens for one sentence at a time, for a page that shows the words as they come in. */
-class Ear(private val context: Context, private val onEnd: (String?) -> Unit) {
+class Ear(private val context: Context, private val onEnd: (words: String?, problem: String?) -> Unit) {
     var words by mutableStateOf("")
         private set
     var isListening by mutableStateOf(false)
+        private set
+
+    /** Why nothing could be heard, or null when the person just said nothing. */
+    var problem by mutableStateOf<String?>(null)
         private set
     private var speech: Speech? = null
 
@@ -28,10 +32,12 @@ class Ear(private val context: Context, private val onEnd: (String?) -> Unit) {
         close()
         Microphone.take(this)
         words = ""
+        problem = null
         isListening = true
-        speech = Speech(context, onWords = { words = it }) {
+        speech = Speech(context, onWords = { words = it }) { heard, trouble ->
             close()
-            onEnd(it)
+            problem = trouble
+            onEnd(heard, trouble)
         }.also(Speech::start)
     }
 
@@ -44,10 +50,10 @@ class Ear(private val context: Context, private val onEnd: (String?) -> Unit) {
 }
 
 @Composable
-fun rememberEar(onEnd: (String?) -> Unit): Ear {
+fun rememberEar(onEnd: (words: String?, problem: String?) -> Unit): Ear {
     val context = LocalContext.current
     val latest by rememberUpdatedState(onEnd)
-    val ear = remember { Ear(context) { latest(it) } }
+    val ear = remember { Ear(context) { words, problem -> latest(words, problem) } }
     DisposableEffect(ear) { onDispose(ear::close) }
     return ear
 }

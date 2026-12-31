@@ -148,10 +148,13 @@ private fun Sheet(app: App, calls: Int, onClose: () -> Unit) {
 private fun AskForTask(app: App, calls: Int, onClose: () -> Unit, onStart: (String, Boolean) -> Unit) {
     var text by remember { mutableStateOf("") }
     var isTyping by remember { mutableStateOf(false) }
-    val ear = rememberEar { words ->
+    val ear = rememberEar { words, problem ->
         when {
             words != null -> onStart(words, true)
-            calls > 0 -> onClose()
+            calls > 0 -> {
+                onClose()
+                problem?.let(app::sayAloud)
+            }
             else -> isTyping = true
         }
     }
@@ -167,6 +170,7 @@ private fun AskForTask(app: App, calls: Int, onClose: () -> Unit, onStart: (Stri
 
     if (isTyping) {
         Text("What should I do?", style = MaterialTheme.typography.titleLarge)
+        ear.problem?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
         OutlinedTextField(
             text, { text = it }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, label = { Text("Your task") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),

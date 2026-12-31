@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,12 +34,12 @@ import com.sharmadhiraj.giko.voice.rememberEar
 @Composable
 fun VoiceAnswer(voice: Voice, turn: Any, isHandsFree: Boolean, askAgain: String, understand: (String) -> String?, beforeListening: suspend () -> Unit, onAnswer: (String) -> Unit) {
     var misses by remember(turn) { mutableIntStateOf(0) }
-    val ear = rememberEar { words -> words?.let(understand)?.let(onAnswer) ?: misses++ }
+    val ear = rememberEar { words, _ -> words?.let(understand)?.let(onAnswer) ?: misses++ }
     if (!ear.canListen) return
     val askForMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) ear.listen() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(turn, isHandsFree, misses) {
-        if (!isHandsFree || !ear.isAllowed || misses >= MOST_TRIES) return@LaunchedEffect
+        if (!isHandsFree || !ear.isAllowed || ear.problem != null || misses >= MOST_TRIES) return@LaunchedEffect
         if (misses == 0) beforeListening() else voice.say(askAgain)
         lifecycle.withResumed { ear.listen() }
     }
@@ -48,7 +49,7 @@ fun VoiceAnswer(voice: Voice, turn: Any, isHandsFree: Boolean, askAgain: String,
         } else {
             TextButton({ if (ear.isAllowed) ear.listen() else askForMicrophone.launch(Manifest.permission.RECORD_AUDIO) }) {
                 Icon(painterResource(R.drawable.ic_mic), null)
-                Text("Answer by voice")
+                Text(ear.problem ?: "Answer by voice", Modifier.padding(start = 8.dp))
             }
         }
     }

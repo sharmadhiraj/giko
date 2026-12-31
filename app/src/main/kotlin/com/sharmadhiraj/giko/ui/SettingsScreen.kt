@@ -1,7 +1,12 @@
 package com.sharmadhiraj.giko.ui
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import android.speech.SpeechRecognizer
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,7 +51,12 @@ fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () ->
         answersToName = isOn
         ReadyService.setAnswersToName(context, isOn)
     }
-    val askForMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) setAnswersToName(true) }
+    var isRefused by rememberSaveable { mutableStateOf(false) }
+    val askForMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed ->
+        if (isAllowed) setAnswersToName(true) else if (isRefused) context.openAppSettings()
+        isRefused = !isAllowed
+    }
+    val canHear = remember { SpeechRecognizer.isRecognitionAvailable(context) }
     var isLearning by remember { mutableStateOf(app.isLearning) }
     var learned by remember { mutableIntStateOf(app.lessons.size) }
     BackHandler(onBack = onBack)
@@ -56,7 +66,11 @@ fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () ->
             hasButton = it
             ReadyService.setButton(context, it)
         }
-        SwitchRow("Answer to \"$CALL\"", "Hands-free while the phone is unlocked. The microphone stays on, and needs more battery.", answersToName) { isOn ->
+        SwitchRow("Answer to \"$CALL\"", when {
+            !canHear -> "This phone has no speech recognition. Install one, such as the Google app."
+            isRefused -> "Allow the microphone first. Tap to open the phone's settings for Giko."
+            else -> "Hands-free while the phone is unlocked. The microphone stays on, and needs more battery."
+        }, answersToName && canHear, isEnabled = canHear) { isOn ->
             val isAllowed = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
             if (isOn && !isAllowed) askForMicrophone.launch(Manifest.permission.RECORD_AUDIO) else setAnswersToName(isOn)
         }
@@ -78,18 +92,18 @@ fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () ->
 }
 
 @Composable
-private fun SwitchRow(title: String, detail: String, isOn: Boolean, onChange: (Boolean) -> Unit) = SettingRow(
+private fun SwitchRow(title: String, detail: String, isOn: Boolean, isEnabled: Boolean = true, onChange: (Boolean) -> Unit) = SettingRow(
     title, detail,
     Modifier.semantics {
         role = Role.Switch
         toggleableState = ToggleableState(isOn)
     },
-    onClick = { onChange(!isOn) },
-) { Switch(isOn, onCheckedChange = null) }
+    isEnabled, onClick = { onChange(!isOn) },
+) { Switch(isOn, onCheckedChange = null, enabled = isEnabled) }
 
 @Composable
-private fun SettingRow(title: String, detail: String, modifier: Modifier = Modifier, onClick: () -> Unit, end: @Composable () -> Unit = {}) =
-    Surface(onClick, modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+private fun SettingRow(title: String, detail: String, modifier: Modifier = Modifier, isEnabled: Boolean = true, onClick: () -> Unit, end: @Composable () -> Unit = {}) =
+    Surface(onClick, modifier.fillMaxWidth(), isEnabled, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
@@ -98,3 +112,6 @@ private fun SettingRow(title: String, detail: String, modifier: Modifier = Modif
             Box(Modifier.padding(start = 12.dp)) { end() }
         }
     }
+
+private fun Context.openAppSettings() =
+    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -1,20 +1,20 @@
 package com.sharmadhiraj.giko.ready
 
-import android.Manifest
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.edit
 import com.sharmadhiraj.giko.App
 import com.sharmadhiraj.giko.Notifications
 import com.sharmadhiraj.giko.ui.AskActivity
 import com.sharmadhiraj.giko.voice.CALL
 import com.sharmadhiraj.giko.voice.NameListener
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,24 +28,43 @@ class ReadyService : Service() {
     private val app get() = application as App
     private var button: FloatingButton? = null
     private var listening: Job? = null
+    private var canListen = true
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        scope.launch { app.isOpen.collect { isOpen -> if (isOpen && answersToName(this@ReadyService) && listening == null) arrange() } }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val mayListen = answersToName(this) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED && holdMicrophone()
-        if (!mayListen) show(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        if (!isWanted(this) || !Settings.canDrawOverlays(this)) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
-        if (hasButton(this)) showButton() else hideButton()
+        arrange()
+        if (isWanted(this) && Settings.canDrawOverlays(this)) return START_STICKY
+        stopSelf()
+        return START_NOT_STICKY
+    }
+
+    private fun arrange() {
+        val mayListen = answersToName(this) && canListen && holdMicrophone()
+        if (!mayListen) show(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, isListening = false)
+        if (hasButton(this) && Settings.canDrawOverlays(this)) showButton() else hideButton()
         if (!mayListen) {
             listening?.cancel()
             listening = null
         } else if (listening == null) {
-            listening = scope.launch { NameListener(this@ReadyService) { startActivity(AskActivity.intent(this@ReadyService, isCalled = true)) }.run() }
+            listening = scope.launch { listenForName() }
         }
-        return START_STICKY
+    }
+
+    private suspend fun listenForName() {
+        try {
+            NameListener(this) { startActivity(AskActivity.intent(this, isCalled = true)) }.run()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            Log.w("Giko", "Cannot listen for the name", error)
+            canListen = false
+            arrange()
+        }
     }
 
     override fun onDestroy() {
@@ -55,15 +74,22 @@ class ReadyService : Service() {
 
     /** Android refuses the microphone to a service that starts by itself, such as after a restart, until the person opens the app. */
     private fun holdMicrophone() = try {
-        show(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        show(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE, isListening = true)
         true
     } catch (_: SecurityException) {
         false
+    } catch (_: IllegalStateException) {
+        false
     }
 
-    private fun show(type: Int) {
-        val ways = listOfNotNull("say \"$CALL\"".takeIf { answersToName(this) }, "tap the button at the side of the screen".takeIf { hasButton(this) })
-        val text = ways.joinToString(" or ").replaceFirstChar(Char::titlecase) + "."
+    private fun show(type: Int, isListening: Boolean) {
+        val ways = listOfNotNull("say \"$CALL\"".takeIf { isListening }, "tap the button at the side of the screen".takeIf { hasButton(this) })
+        val hint = when {
+            isListening || !answersToName(this) -> null
+            canListen -> "Open Giko once, then it listens for its name again."
+            else -> "This phone cannot listen for the name."
+        }
+        val text = listOfNotNull(ways.joinToString(" or ").replaceFirstChar(Char::titlecase).takeIf(String::isNotEmpty)?.plus("."), hint).joinToString(" ")
         startForeground(Notifications.READY_ID, Notifications.build(this, Notifications.PROGRESS, "Ready", text).build(), type)
     }
 

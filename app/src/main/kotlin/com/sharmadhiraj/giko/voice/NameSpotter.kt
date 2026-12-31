@@ -20,7 +20,7 @@ class NameSpotter(context: Context) : AutoCloseable {
                 transducer = OnlineTransducerModelConfig("name/encoder.onnx", "name/decoder.onnx", "name/joiner.onnx"),
                 tokens = "name/tokens.txt", numThreads = 1, modelType = "zipformer2",
             ),
-            keywordsFile = "name/keywords.txt", keywordsScore = 1.5f, keywordsThreshold = 0.2f,
+            keywordsFile = "name/keywords.txt", keywordsScore = 2f, keywordsThreshold = 0.1f, maxActivePaths = 30,
         ),
     )
     private val stream = spotter.createStream()
