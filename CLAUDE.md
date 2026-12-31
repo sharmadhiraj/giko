@@ -45,9 +45,16 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 - Flutter apps wrap a field in a labelled frame that is a field too. The frame is left out and gives its label to the real field.
 - Enter is only pressed by itself in search fields. Elsewhere the AI is told that it was not pressed, and a real send needs the person's yes.
 - Only one `UiAutomation` exists on a phone: `uiautomator dump` fails while a task is open.
-- What a provider costs (`Provider.cost`, README, `llms.txt`) comes from its own pricing page. Check there before changing it, checked 2026-12-31.
+- What a provider costs (`Provider.cost`, `docs/ai.md`, `llms.txt`) comes from its own pricing page. Check there before changing it, checked 2026-12-31.
 - `targetSdk` stays at 36 until the newer limits are checked.
 - `ai.key` in `local.properties` gives debug builds a default key. Release builds never contain one.
+
+- `docs/compare.md` states facts about other products: check them on the makers' own pages before changing them.
+- A change to what the app sends, stores or asks also changes `docs/security.md`, the README and `site/`.
+
+## Release
+
+Steps in `docs/development.md`. `keystore/` (key and password) is ignored by git and must never be committed: this repo is public.
 
 ## Test
 
