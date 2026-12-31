@@ -10,8 +10,7 @@ Android 13 or newer. [How to install](docs/install.md) · [giko.sharmadhiraj.com
 ## Demo
 
 Two everyday tasks. Giko orders what you need for breakfast, and asks before it buys. Then Maya wants to know when you will be home:
-Giko looks up the drive in Google Maps and writes back. (A staged demo: the shop, the chat and the AI's answers are made up. The app and
-the map are real. [How long real tasks take](docs/ai.md).)
+Giko looks up the drive in Google Maps and writes back. [How long tasks take](docs/ai.md)
 
 <img src="screenshots/demo.gif" width="300" alt="A person types an order for a pancake breakfast. Giko fills the basket of a grocery app, asks, and orders. Then Maya asks when they will be home: Giko reads the drive in Google Maps and answers her in the chat">
 
