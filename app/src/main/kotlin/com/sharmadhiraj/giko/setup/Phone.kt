@@ -45,7 +45,7 @@ class Phone(private val context: Context) {
             }
         }
 
-    val hasDeveloperOptions: Boolean
+    private val hasDeveloperOptions: Boolean
         get() = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
 
     /** Some phones may keep this setting to themselves: then it counts as off, and the setup still says what to do. */

@@ -2,6 +2,7 @@
 
 ## 1.0.2 (unreleased)
 
+- The setup shows all four steps, ticks off what is done and moves on by itself, with a link to the setup video
 - The setup notification names the next tap, and the notifications open by themselves when it is time to type the code
 - Cancel the setup in the notification. It also goes away with a swipe, when you close Giko, and after 10 minutes
 - Fixed: "Connecting" stayed in the notifications after a successful setup

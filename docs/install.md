@@ -4,7 +4,8 @@ You need a 64-bit phone with Android 13 or newer, and Wi-Fi for the setup. [Watc
 
 1. [Download giko.apk](https://github.com/sharmadhiraj/giko/releases/latest/download/giko.apk) on the phone and open it. If Android asks, allow your
    browser to install apps.
-2. Open Giko and follow the one-time setup. It opens the phone's Wireless debugging page, and you type the pairing code into Giko's notification.
+2. Open Giko and follow the one-time setup. It shows what is done and what comes next: Wi-Fi, developer options, Wireless debugging, and the pairing
+   code. Read the 6 digits on the phone's page, then your notifications open and you type them into Giko's.
 3. [Choose your AI](ai.md) and paste a key. The app shows where to get one.
 4. Type a task, or tap and speak. For hands-free use, turn on "Answer to Hey Giko" in the settings.
 
@@ -27,6 +28,13 @@ gh attestation verify giko.apk -R sharmadhiraj/giko    # proves GitHub built it 
 ```
 
 `SHA256SUMS` is next to the APK on the [releases page](https://github.com/sharmadhiraj/giko/releases/latest).
+
+## The setup does not work?
+
+- No pop-up from Giko in the phone's settings: allow its notifications, and switch Do not disturb off.
+- "That code did not work": swipe the notifications up, read the digits again, and type the 6 digits without the port number below them.
+- The notification is gone: open Giko and tap "Open Wireless debugging" again.
+- Still stuck: [tell us](https://github.com/sharmadhiraj/giko/issues) your phone and its Android version.
 
 ## Good to know
 

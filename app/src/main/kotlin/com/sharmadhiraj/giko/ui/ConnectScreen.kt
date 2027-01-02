@@ -12,66 +12,81 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.sharmadhiraj.giko.R
 import com.sharmadhiraj.giko.setup.PairingService
 import com.sharmadhiraj.giko.setup.Phone
+import com.sharmadhiraj.giko.setup.SetupStep
+import kotlinx.coroutines.delay
 
+/** The whole way at a glance. It follows along while the person works in the phone's settings. */
 @Composable
 fun ConnectScreen(phone: Phone) {
     val context = LocalContext.current
-    var hasWifi by remember { mutableStateOf(phone.hasWifi) }
-    var hasDeveloperOptions by remember { mutableStateOf(phone.hasDeveloperOptions) }
-    LifecycleResumeEffect(phone) {
-        hasWifi = phone.hasWifi
-        hasDeveloperOptions = phone.hasDeveloperOptions
-        onPauseOrDispose { }
+    val links = LocalUriHandler.current
+    val lifecycle = LocalLifecycleOwner.current
+    val step by produceState(phone.setupStep, phone, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                value = phone.setupStep
+                delay(LOOK_AGAIN_MILLIS)
+            }
+        }
     }
+    var isRefused by rememberSaveable { mutableStateOf(false) }
     val startPairing = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed ->
         if (isAllowed) {
             PairingService.start(context)
             context.openWirelessDebugging()
-        } else {
+        } else if (isRefused) {
             context.openNotificationSettings()
         }
+        isRefused = !isAllowed
     }
-
-    val step = when {
-        !hasWifi -> SetupStep("Connect to Wi-Fi", listOf("Android only allows this setup on Wi-Fi."), "Choose a network") {
-            context.open(Intent(Settings.Panel.ACTION_WIFI))
-        }
-        !hasDeveloperOptions -> SetupStep(
-            "Unlock developer options",
-            listOfNotNull("Tap Software information.".takeIf { brand == Brand.SAMSUNG }, "Tap Build number 7 times.", "Come back here."), "Open About phone",
-        ) { context.open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
-        else -> SetupStep(
-            "Connect this phone",
-            listOfNotNull(
-                "Switch on Wireless debugging at the top.",
-                "Tap \"Pair device with pairing code\" and leave the code on the screen.",
-                "Pull down your notifications and type the code into ours. You come back here by yourself.",
-                "No field for the code? Set the notification style to Android in the phone's settings.".takeIf { brand == Brand.XIAOMI },
-            ),
-            "Open Wireless debugging",
-        ) { startPairing.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    Screen(
+        "Set up Giko", note = "Only once. No root, no computer.", isBranded = true,
+        bottom = {
+            MainButton(if (isRefused) "Allow notifications" else step.action) {
+                when (step) {
+                    SetupStep.WIFI -> context.open(Intent(Settings.Panel.ACTION_WIFI))
+                    SetupStep.DEVELOPER_OPTIONS -> context.open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+                    SetupStep.WIRELESS_DEBUGGING, SetupStep.PAIRING -> startPairing.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            TextButton({ links.openUri(SETUP_VIDEO) }, Modifier.fillMaxWidth()) { Text("Watch the setup (37 seconds)", textAlign = TextAlign.Center) }
+        },
+    ) {
+        if (isRefused) Text("You type the pairing code into a notification, so Giko needs to show one.", color = MaterialTheme.colorScheme.error)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { SetupStep.entries.forEach { StepCard(it, step) } }
     }
-    StepPage(step)
 }
 
 /** Some brands let the app connect, but not touch anything until this switch is on. */
@@ -87,13 +102,11 @@ fun OneMoreSwitch(onCheck: () -> Unit) {
         Brand.OPPO -> "Turn off \"Permission monitoring\". On some phones: turn on \"Disable permission monitoring\"."
         else -> "Look near \"USB debugging\" for a security switch that lets debugging control the phone, and turn it on."
     }
-    StepPage(SetupStep("One more switch", listOf(line, "Come back here."), "Open developer options") { context.open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) })
+    Screen(
+        "One more switch", note = "Only once. No root, no computer.", isBranded = true,
+        bottom = { MainButton("Open developer options") { context.open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } },
+    ) { StepLines(listOf(line, "Come back here.")) }
 }
-
-@Composable
-private fun StepPage(step: SetupStep) = Screen(
-    step.title, note = "Only once. No root, no computer.", bottom = { MainButton(step.action, onClick = step.onAction) },
-) { step.lines.forEachIndexed { index, line -> StepCard(index + 1, line, isNumbered = step.lines.size > 1) } }
 
 private enum class Brand { SAMSUNG, XIAOMI, OPPO, OTHER }
 
@@ -104,20 +117,70 @@ private val brand = when (Build.MANUFACTURER.lowercase()) {
     else -> Brand.OTHER
 }
 
-private class SetupStep(val title: String, val lines: List<String>, val action: String, val onAction: () -> Unit)
+private val SetupStep.title
+    get() = when (this) {
+        SetupStep.WIFI -> "Connect to Wi-Fi"
+        SetupStep.DEVELOPER_OPTIONS -> "Unlock developer options"
+        SetupStep.WIRELESS_DEBUGGING -> "Switch on Wireless debugging"
+        SetupStep.PAIRING -> "Type the pairing code"
+    }
 
+private val SetupStep.lines
+    get() = when (this) {
+        SetupStep.WIFI -> listOf("Android allows this setup only on Wi-Fi.")
+        SetupStep.DEVELOPER_OPTIONS -> listOfNotNull("Tap Software information.".takeIf { brand == Brand.SAMSUNG }, "Tap Build number 7 times.", "Come back here.")
+        SetupStep.WIRELESS_DEBUGGING -> listOf("Use the switch at the top of the page, and stay there.")
+        SetupStep.PAIRING -> listOfNotNull(
+            "Tap \"Pair device with pairing code\" and read the 6 digits.",
+            "Your notifications open by themselves. Tap Enter code and type the digits.",
+            "No field for the code? Set the notification style to Android in the phone's settings.".takeIf { brand == Brand.XIAOMI },
+        )
+    }
+
+private val SetupStep.action
+    get() = when (this) {
+        SetupStep.WIFI -> "Choose a network"
+        SetupStep.DEVELOPER_OPTIONS -> "Open About phone"
+        SetupStep.WIRELESS_DEBUGGING, SetupStep.PAIRING -> "Open Wireless debugging"
+    }
+
+/** The last two steps happen on the same page of the settings, so both are open before the person goes there. */
 @Composable
-private fun StepCard(number: Int, text: String, isNumbered: Boolean) =
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            if (isNumbered) {
-                Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("$number", color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.titleMedium)
-                }
+private fun StepCard(step: SetupStep, current: SetupStep) {
+    val isDone = step < current
+    val isOpen = step == current || current == SetupStep.WIRELESS_DEBUGGING && step == SetupStep.PAIRING
+    Surface(
+        Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+        color = if (isOpen) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = if (isOpen) 16.dp else 6.dp), Arrangement.spacedBy(16.dp)) {
+            StepSign(step, isDone, isOpen)
+            Column(Modifier.weight(1f).align(Alignment.CenterVertically), Arrangement.spacedBy(8.dp)) {
+                Text(
+                    step.title, style = MaterialTheme.typography.titleMedium,
+                    color = if (isOpen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (isOpen) StepLines(step.lines)
             }
-            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         }
     }
+}
+
+@Composable
+private fun StepSign(step: SetupStep, isDone: Boolean, isOpen: Boolean) {
+    val (back, front) = when {
+        isOpen -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+        isDone -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box(Modifier.size(32.dp).background(back, CircleShape), contentAlignment = Alignment.Center) {
+        if (isDone) Icon(painterResource(R.drawable.ic_done), "Done", Modifier.size(20.dp), tint = front)
+        else Text("${step.ordinal + 1}", color = front, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun StepLines(lines: List<String>) = lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
 
 /** Opens the page itself, the same way as holding its Quick Settings tile. Phones without it get the list with the right row marked. */
 private fun Context.openWirelessDebugging() {
@@ -131,6 +194,8 @@ private fun Context.openNotificationSettings() =
     open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
 
 private const val SETTINGS_APP = "com.android.settings"
+private const val SETUP_VIDEO = "https://youtu.be/6ucDV3XlGcM"
+private const val LOOK_AGAIN_MILLIS = 1_000L
 
 /** Not every phone has every settings page. */
 private fun Context.open(intent: Intent) {
