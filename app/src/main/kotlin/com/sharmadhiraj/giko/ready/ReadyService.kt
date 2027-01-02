@@ -1,5 +1,6 @@
 package com.sharmadhiraj.giko.ready
 
+import android.app.AlertDialog
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,9 +10,12 @@ import android.content.res.Configuration
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
+import android.view.ContextThemeWrapper
+import android.view.WindowManager
 import androidx.core.content.edit
 import com.sharmadhiraj.giko.App
 import com.sharmadhiraj.giko.Notifications
+import com.sharmadhiraj.giko.R
 import com.sharmadhiraj.giko.ui.AskActivity
 import com.sharmadhiraj.giko.voice.CALL
 import com.sharmadhiraj.giko.voice.NameListener
@@ -28,6 +32,7 @@ class ReadyService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val app get() = application as App
     private var button: FloatingButton? = null
+    private var closeQuestion: AlertDialog? = null
     private var listening: Job? = null
     private var canListen = true
 
@@ -74,6 +79,7 @@ class ReadyService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        closeQuestion?.dismiss()
         button?.remove()
     }
 
@@ -100,10 +106,22 @@ class ReadyService : Service() {
 
     private fun showButton() {
         if (button != null) return
-        val shown = FloatingButton(this) { startActivity(AskActivity.intent(this)) }.also { button = it }
+        val shown = FloatingButton(this, onTap = { startActivity(AskActivity.intent(this)) }, onClose = ::askToClose).also { button = it }
         scope.launch { app.agent.state.collect(shown::show) }
         scope.launch { app.isOpen.collect(shown::hideWhile) }
         scope.launch { app.agent.touches.collect(shown::stepAside) }
+    }
+
+    /** Over the app the person is in, so that they stay there. */
+    private fun askToClose() {
+        closeQuestion?.dismiss()
+        val message = if (answersToName(this)) "The button goes away and \"$CALL\" stops working. You can turn both on again in Giko's settings."
+        else "The button goes away. You can turn it on again in Giko's settings."
+        closeQuestion = AlertDialog.Builder(ContextThemeWrapper(this, R.style.AppTheme)).setTitle("Close Giko?").setMessage(message)
+            .setPositiveButton("Close") { _, _ -> close(this) }.setNegativeButton("Cancel", null).create().apply {
+                window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                show()
+            }
     }
 
     private fun hideButton() {
@@ -128,6 +146,12 @@ class ReadyService : Service() {
             } catch (error: IllegalStateException) {
                 Log.i("Giko", "The button starts later", error)
             }
+        }
+
+        /** Until the person turns the button or the name on again in the settings. A running task goes on. */
+        private fun close(context: Context) {
+            store(context).edit { putBoolean(BUTTON, false).putBoolean(NAME, false) }
+            rest(context)
         }
 
         /** Until [startIfWanted]. Giko can do nothing during the setup, and a second notification hides the field for the code. */

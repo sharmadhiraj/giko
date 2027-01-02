@@ -27,6 +27,8 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 - An AI gives number and label of an element, and the label decides (`pickElement`). Keys go through `press_keys`: small models mix up lists of keys.
 - On the person's own screen the agent pauses while this app covers it, and the floating button steps aside.
 - The floating button is gone in the Settings app: Android hides all app overlays there (`mForceHideNonSystemOverlayWindow`), only system apps may stay.
+- Windows over other apps are placed between the system bars, so positions of the button and the cross (`CloseTarget`) count from there, not from the
+  screen's corner. Closing turns off the button and the name, a running task goes on.
 - One listener for the microphone at a time (`Microphone`): a page that listens makes the name listener let go, or Android gives the page silence.
 - Speech recognition mishears single words. Give it the expected ones and look at all its guesses. A no counts anywhere, a yes only near the top.
 - `SoundGate` opens on two loud moments out of three: on one, it was open twice as long in a noisy room and heard no more calls. The cost of the

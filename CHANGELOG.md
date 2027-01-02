@@ -9,6 +9,7 @@
 - Fixed: a second pairing code within two minutes was never noticed
 - Say at once when a code does not have 6 digits, and tell a wrong code from one that is no longer valid
 - Report a problem or an idea from the settings
+- Close Giko from any app: drag the floating button to the cross at the bottom of the screen. Turn it on again in the settings
 
 ## 1.0.1 (2026-12-31)
 

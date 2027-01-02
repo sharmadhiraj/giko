@@ -5,17 +5,20 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Point
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
+import androidx.core.view.ViewCompat
 import com.sharmadhiraj.giko.R
 import com.sharmadhiraj.giko.agent.TaskState
 import com.sharmadhiraj.giko.ui.GLOW
@@ -23,9 +26,10 @@ import com.sharmadhiraj.giko.ui.GLOW_ASKS
 import kotlin.math.abs
 import kotlin.math.hypot
 
-/** The small round button at the side of the screen. Tap it to ask, drag it to move it. */
-class FloatingButton(private val context: Context, private val onTap: () -> Unit) {
+/** The small round button at the side of the screen. Tap it to ask, drag it to move it, drop it on the cross to close it. */
+class FloatingButton(private val context: Context, private val onTap: () -> Unit, private val onClose: () -> Unit) {
     private val windows = context.getSystemService(WindowManager::class.java)
+    private val closeTarget = CloseTarget(context, windows) // before the button, so that it lies below it
     private val store = context.getSharedPreferences("button", Context.MODE_PRIVATE)
     private val size = pixels(SIZE_DP)
     private val circle = GradientDrawable().apply {
@@ -53,6 +57,7 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
     init {
         view.setOnTouchListener(DragOrTap())
         view.setOnClickListener { onTap() }
+        ViewCompat.addAccessibilityAction(view, "Close Giko") { _, _ -> onClose().let { true } }
         view.isFocusable = false // Android draws a grey square around a focused view after a key press
         show(TaskState())
         windows.addView(view, position)
@@ -61,7 +66,7 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
 
     /** To where the person left it, also after the screen was turned. */
     fun returnToSide() {
-        val area = windows.currentWindowMetrics.bounds
+        val area = freeArea()
         moveTo(if (store.getBoolean("left", false)) 0 else area.width(), store.getInt("y", area.height() * 2 / 5))
     }
 
@@ -105,6 +110,7 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
     fun remove() {
         slide?.cancel()
         windows.removeView(view)
+        closeTarget.remove()
     }
 
     private inner class DragOrTap : View.OnTouchListener {
@@ -129,24 +135,50 @@ class FloatingButton(private val context: Context, private val onTap: () -> Unit
                     slide?.cancel()
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    isDragging = isDragging || hypot(movedX, movedY) > slop
-                    if (isDragging) moveTo(fromX + movedX.toInt(), fromY + movedY.toInt())
+                    if (!isDragging && hypot(movedX, movedY) > slop) {
+                        isDragging = true
+                        closeTarget.show(freeArea())
+                    }
+                    if (isDragging) drag(fromX + movedX.toInt(), fromY + movedY.toInt())
                 }
-                MotionEvent.ACTION_UP -> if (isDragging) snapToSide() else touched.performClick()
+                MotionEvent.ACTION_UP -> if (isDragging) drop() else touched.performClick()
+                MotionEvent.ACTION_CANCEL -> if (isDragging) {
+                    closeTarget.hide()
+                    returnToSide()
+                }
             }
             return true
         }
     }
 
+    private fun drag(x: Int, y: Int) {
+        closeTarget.follow(x + size / 2, y + size / 2)
+        if (closeTarget.isReached) closeTarget.middle.let { moveTo(it.x - size / 2, it.y - size / 2) } else moveTo(x, y)
+    }
+
+    private fun drop() {
+        closeTarget.hide()
+        if (!closeTarget.isReached) return snapToSide()
+        returnToSide()
+        onClose()
+    }
+
+    /** Android places the windows of an app between the system bars. */
+    private fun freeArea(): Rect {
+        val screen = windows.currentWindowMetrics
+        val bars = screen.windowInsets.getInsets(WindowInsets.Type.systemBars())
+        return Rect(0, 0, screen.bounds.width() - bars.left - bars.right, screen.bounds.height() - bars.top - bars.bottom)
+    }
+
     private fun moveTo(x: Int, y: Int) {
-        val area = windows.currentWindowMetrics.bounds
+        val area = freeArea()
         position.x = x.coerceIn(0, area.width() - size)
         position.y = y.coerceIn(0, area.height() - size)
         windows.updateViewLayout(view, position)
     }
 
     private fun snapToSide() {
-        val farRight = windows.currentWindowMetrics.bounds.width() - size
+        val farRight = freeArea().width() - size
         val isLeft = position.x < abs(farRight - position.x)
         moveTo(if (isLeft) 0 else farRight, position.y)
         store.edit { putBoolean("left", isLeft).putInt("y", position.y) }

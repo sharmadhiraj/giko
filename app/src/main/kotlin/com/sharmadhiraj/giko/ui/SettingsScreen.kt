@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.sharmadhiraj.giko.App
 import com.sharmadhiraj.giko.BuildConfig
 import com.sharmadhiraj.giko.ai.AiSettings
@@ -52,6 +53,11 @@ fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () ->
     val links = LocalUriHandler.current
     var hasButton by rememberSaveable { mutableStateOf(ReadyService.hasButton(context)) }
     var answersToName by rememberSaveable { mutableStateOf(ReadyService.answersToName(context)) }
+    LifecycleResumeEffect(Unit) {
+        hasButton = ReadyService.hasButton(context) // may be closed by now, over another app
+        answersToName = ReadyService.answersToName(context)
+        onPauseOrDispose { }
+    }
     val setAnswersToName = { isOn: Boolean ->
         answersToName = isOn
         ReadyService.setAnswersToName(context, isOn)
@@ -67,7 +73,7 @@ fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () ->
     BackHandler(onBack = onBack)
     Screen("Settings", onBack = onBack) {
         SettingRow("AI", "${ai.provider.title}, ${ai.model}", onClick = onEditAi)
-        SwitchRow("Show Giko everywhere", "A small button on top of every app. Tap it to ask.", hasButton) {
+        SwitchRow("Show Giko everywhere", "A small button on top of every app. Tap it to ask, or drag it to the bottom to close it.", hasButton) {
             hasButton = it
             ReadyService.setButton(context, it)
         }

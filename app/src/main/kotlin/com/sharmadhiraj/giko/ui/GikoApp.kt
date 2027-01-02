@@ -36,6 +36,11 @@ fun GikoApp(app: App) {
         if (!task.isRunning) scope.launch { app.phone.connect() }
         onPauseOrDispose { }
     }
+    var answersToName by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(place) {
+        answersToName = ReadyService.answersToName(context)
+        onPauseOrDispose { }
+    }
     LaunchedEffect(phone) { if (phone == PhoneState.READY) ReadyService.startIfWanted(context) }
     AppTheme {
         Surface(Modifier.fillMaxSize()) {
@@ -54,7 +59,7 @@ fun GikoApp(app: App) {
                 }
                 place == Place.SETTINGS -> SettingsScreen(app, ai, onEditAi = { place = Place.AI }, onBack = { place = Place.HOME })
                 else -> HomeScreen(
-                    phone, app.workPlace, remember { app.lessons.favourites(3) }, answersToName = ReadyService.answersToName(context), onStart = { app.startTask(it, isSpoken = false) }, onSpeak = { context.startActivity(AskActivity.intent(context)) },
+                    phone, app.workPlace, remember { app.lessons.favourites(3) }, answersToName = answersToName, onStart = { app.startTask(it, isSpoken = false) }, onSpeak = { context.startActivity(AskActivity.intent(context)) },
                     onReconnect = { scope.launch { app.phone.connect() } }, onSettings = { place = Place.SETTINGS },
                 )
             }
