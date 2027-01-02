@@ -6,7 +6,7 @@ Android app (Kotlin, Compose) that does tasks in other apps. APK from GitHub, ne
 
 Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
 
-- `setup/`: pairing with Wireless debugging, the adb connection, starting the helper (`Phone`), the way into Chrome (`BrowserBridge`).
+- `setup/`: pairing with Wireless debugging (`SetupStep`, `PairingService`), the adb connection, starting the helper (`Phone`), the way into Chrome (`BrowserBridge`).
 - `helper/`: runs as the shell user in its own process, from this same APK (`HelperMain`). `Screen` has two kinds: `HiddenScreen` and `MainScreen`.
 - `agent/`: the loop (`Agent`), its tools and rules for the AI (`Tools`), what needs a yes (`Guard`), learned tasks (`Lessons`).
 - `ai/`: providers, key storage, two wire formats (`ClaudeChat`, `OpenAiChat`). `AiDefaults` holds the default provider and model.
@@ -44,6 +44,10 @@ Code in `app/src/main/kotlin/com/sharmadhiraj/giko/`:
   again (`retryWhenStuck`). A command may therefore start twice: write it so that this does no harm.
 - A command over adb that starts an activity (`am start`) needs `</dev/null >/dev/null 2>&1`: Android's own process keeps its output open, so the answer
   never ends and the caller waits forever. It kept the setup notification alive after every pairing.
+- Android reports a pairing window only once to one search (`AdbMdns`), also when it was closed and opened again. `PairingService` starts a new search every
+  3 seconds while it waits.
+- The settings may not be left during pairing: any page on top closes the window with the code. So the code is typed in a notification, which can neither
+  limit the length nor show a number keyboard (`pairingCode` checks it). The panel opens by itself after 4 seconds, not at once, because it covers the digits.
 - Sleeping Chrome tabs take seconds to answer: `DevTools.visibleTab()` asks the next one before the last one has answered.
 - Flutter apps wrap a field in a labelled frame that is a field too. The frame is left out and gives its label to the real field.
 - Enter is only pressed by itself in search fields. Elsewhere the AI is told that it was not pressed, and a real send needs the person's yes.

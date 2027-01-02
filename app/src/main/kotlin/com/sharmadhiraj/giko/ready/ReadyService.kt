@@ -130,9 +130,14 @@ class ReadyService : Service() {
             }
         }
 
+        /** Until [startIfWanted]. Giko can do nothing during the setup, and a second notification hides the field for the code. */
+        fun rest(context: Context) {
+            context.stopService(Intent(context, ReadyService::class.java))
+        }
+
         private fun save(context: Context, name: String, isOn: Boolean) {
             store(context).edit { putBoolean(name, isOn) }
-            if (isWanted(context)) startIfWanted(context) else context.stopService(Intent(context, ReadyService::class.java))
+            if (isWanted(context)) startIfWanted(context) else rest(context)
         }
 
         private fun isWanted(context: Context) = hasButton(context) || answersToName(context)

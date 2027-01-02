@@ -2,7 +2,11 @@
 
 ## 1.0.2 (unreleased)
 
+- The setup notification names the next tap, and the notifications open by themselves when it is time to type the code
+- Cancel the setup in the notification. It also goes away with a swipe, when you close Giko, and after 10 minutes
 - Fixed: "Connecting" stayed in the notifications after a successful setup
+- Fixed: a second pairing code within two minutes was never noticed
+- Say at once when a code does not have 6 digits, and tell a wrong code from one that is no longer valid
 
 ## 1.0.1 (2026-12-31)
 

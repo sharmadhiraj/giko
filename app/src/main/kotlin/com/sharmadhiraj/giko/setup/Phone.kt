@@ -48,6 +48,12 @@ class Phone(private val context: Context) {
     val hasDeveloperOptions: Boolean
         get() = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
 
+    /** Some phones may keep this setting to themselves: then it counts as off, and the setup still says what to do. */
+    val isWirelessDebuggingOn: Boolean
+        get() = runCatching { Settings.Global.getInt(context.contentResolver, WIRELESS_DEBUGGING, 0) == 1 }.getOrDefault(false)
+
+    val setupStep: SetupStep get() = nextStep(hasWifi, hasDeveloperOptions, isWirelessDebuggingOn)
+
     /** The port that passes the browser on, or 0 while there is no adb connection. */
     val browserPort: Int get() = if (adb.isConnected) bridge?.port ?: 0 else 0
 
@@ -101,7 +107,7 @@ class Phone(private val context: Context) {
 
     private suspend fun turnOnWirelessDebugging() {
         check(hasWifi) { "No Wi-Fi" }
-        if (!hasSettingsAccess || Settings.Global.getInt(context.contentResolver, WIRELESS_DEBUGGING, 0) == 1) return
+        if (!hasSettingsAccess || isWirelessDebuggingOn) return
         Settings.Global.putInt(context.contentResolver, WIRELESS_DEBUGGING, 1)
         delay(TURN_ON_MILLIS)
     }
