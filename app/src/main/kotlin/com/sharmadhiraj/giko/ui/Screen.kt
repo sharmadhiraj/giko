@@ -41,10 +41,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sharmadhiraj.giko.R
 
-/** Every page has the same shape: a title, content that scrolls, and the main action always at the bottom. */
+/** Every page has the same shape: a title, content that scrolls, and the main action always at the bottom. The setup pages show who is asking ([isBranded]). */
 @Composable
 fun Screen(
-    title: String, note: String? = null, onBack: (() -> Unit)? = null, bottom: (@Composable ColumnScope.() -> Unit)? = null,
+    title: String, note: String? = null, isBranded: Boolean = false, onBack: (() -> Unit)? = null, bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) = Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = MAX_WIDTH).fillMaxSize().padding(horizontal = 24.dp)) {
@@ -53,9 +53,12 @@ fun Screen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             onBack?.let { BackButton(it) }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                note?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
-                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (isBranded) Orb(72.dp, null)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    note?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
+                    Text(title, Modifier.semantics { heading() }, style = if (isBranded) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge)
+                }
             }
             content()
         }
@@ -73,7 +76,7 @@ fun MainButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), enabl
     Button(
         onClick, modifier.heightIn(min = 56.dp).then(if (enabled) Modifier.background(Brush.horizontalGradient(BUTTON_GLOW), ButtonDefaults.shape) else Modifier),
         enabled = enabled, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.White),
-    ) { Text(text, style = MaterialTheme.typography.titleMedium) }
+    ) { Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium) }
 
 @Composable
 fun SideButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), maxLines: Int = 1, onClick: () -> Unit) =

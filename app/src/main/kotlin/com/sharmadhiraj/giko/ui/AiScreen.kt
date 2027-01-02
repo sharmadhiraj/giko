@@ -71,7 +71,7 @@ fun AiScreen(saved: AiSettings, savedFor: (Provider) -> AiSettings, onBack: (() 
     }
     val canLoad = settings.url.isNotEmpty() && (settings.key.isNotEmpty() || settings.provider == Provider.OTHER)
     Screen(
-        "Choose your AI", onBack = onBack,
+        "Choose your AI", isBranded = onBack == null, onBack = onBack,
         bottom = { MainButton(if (isLoading) "Checking the key" else "Next", enabled = canLoad && !isLoading, onClick = ::loadModels) },
     ) {
         Text("It does the thinking, with a key of your own. The key stays encrypted on this phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
