@@ -49,6 +49,7 @@ import com.sharmadhiraj.giko.voice.CALL
 @Composable
 fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    val links = LocalUriHandler.current
     var hasButton by rememberSaveable { mutableStateOf(ReadyService.hasButton(context)) }
     var answersToName by rememberSaveable { mutableStateOf(ReadyService.answersToName(context)) }
     val setAnswersToName = { isOn: Boolean ->
@@ -88,6 +89,7 @@ fun SettingsScreen(app: App, ai: AiSettings, onEditAi: () -> Unit, onBack: () ->
                 learned = 0
             })
         }
+        SettingRow("Report a problem or an idea", "Opens Giko's page on GitHub", onClick = { links.openUri(ISSUES) })
         Text(
             "Your tasks and the screens it works on go only to the AI you chose.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
@@ -109,6 +111,7 @@ private fun About() {
 }
 
 private const val WEBSITE = "https://sharmadhiraj.com/"
+private const val ISSUES = "https://github.com/sharmadhiraj/giko/issues"
 
 @Composable
 private fun SwitchRow(title: String, detail: String, isOn: Boolean, isEnabled: Boolean = true, onChange: (Boolean) -> Unit) = SettingRow(
