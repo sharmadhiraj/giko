@@ -76,9 +76,10 @@ class Phone(private val context: Context) {
         }
     }
 
-    /** Brings the app back to the front after the person typed the code over the system settings. */
+    /** Brings the app back to the front after the person typed the code over the system settings. Android's own process keeps the output of `am` open,
+     * and the answer would never end: so it gets none. */
     suspend fun returnToApp() = withContext(Dispatchers.IO) {
-        runCatching { adb.run("cmd statusbar collapse; am start -n ${context.packageName}/${MainActivity::class.java.name}") }
+        runCatching { adb.run("cmd statusbar collapse; am start -n ${context.packageName}/${MainActivity::class.java.name} </dev/null >/dev/null 2>&1") }
             .onFailure { Log.w(TAG, "Could not return to the app", it) }
     }
 

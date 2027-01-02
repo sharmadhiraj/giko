@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (unreleased)
+
+- Fixed: "Connecting" stayed in the notifications after a successful setup
+
 ## 1.0.1 (2026-12-31)
 
 - A clear ring turns around the floating button while Giko works, and the button slides aside instead of jumping
